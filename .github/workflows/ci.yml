@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_sqlite, pdo_pgsql, zip
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Lint container and config
+        run: |
+          php bin/console lint:container
+          php bin/console lint:yaml config --parse-tags
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --no-progress
+      - name: Code style
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+      - name: Tests
+        run: php bin/phpunit
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b
+      - run: npx prettier --check .
+      - run: npm test
+      - run: npm run build
+
+  containers:
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the stack
+        run: docker compose up --build -d --wait
+      - name: Smoke test
+        run: |
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8000/api/health
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080/
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

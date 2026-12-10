@@ -1,0 +1,39 @@
+# Full stack in containers (Postgres). Local development without Docker uses SQLite instead: see README.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lights_on
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d lights_on"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      APP_ENV: prod
+      APP_SECRET: change-me-in-production
+      DATABASE_URL: postgresql://app:app@db:5432/lights_on?serverVersion=16&charset=utf8
+      CORS_ALLOW_ORIGIN: '^https?://localhost(:[0-9]+)?$'
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/api/health || exit 1"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:8000/api
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
