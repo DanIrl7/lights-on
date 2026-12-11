@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { Appliance, Area, AreaDetail, type PowerWindow } from '../schemas/api'
+import { Appliance, Area, AreaDetail, Plan, type PowerWindow } from '../schemas/api'
 import { api } from './client'
 
 export type AreaInput = { name: string; inverterLimitWatts: number | null }
@@ -17,3 +17,6 @@ export const createAppliance = (input: ApplianceInput) =>
 export const updateAppliance = (id: number, input: ApplianceInput) =>
   api.put(`/appliances/${id}`, input).then((r) => Appliance.parse(r.data))
 export const deleteAppliance = (id: number) => api.delete(`/appliances/${id}`).then(() => undefined)
+
+export const getPlan = (areaId: number, date: string) =>
+  api.get(`/areas/${areaId}/plan`, { params: { date } }).then((r) => Plan.parse(r.data))

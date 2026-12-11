@@ -1,5 +1,8 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
+
+// The first render of a suite (cold imports, router start-up) can pass the default 1s on a busy machine or CI.
+configure({ asyncUtilTimeout: 5000 })
 
 afterEach(cleanup)

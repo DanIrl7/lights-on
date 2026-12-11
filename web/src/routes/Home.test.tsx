@@ -24,11 +24,11 @@ beforeEach(() => {
 })
 
 describe('home route', () => {
-  it('lists the areas with links to their schedules', async () => {
+  it('lists the areas with links to their day plans', async () => {
     vi.mocked(listAreas).mockResolvedValue([roma, { ...roma, id: 2, name: 'Kabulonga', inverterLimitWatts: null }])
     renderAt('/')
 
-    expect(await screen.findByRole('link', { name: 'Roma, Lusaka' })).toHaveAttribute('href', '/areas/1/schedule')
+    expect(await screen.findByRole('link', { name: 'Roma, Lusaka' })).toHaveAttribute('href', '/areas/1/plan')
     expect(screen.getByText('3 kW inverter')).toBeInTheDocument()
     expect(screen.getByText('No inverter limit')).toBeInTheDocument()
   })
