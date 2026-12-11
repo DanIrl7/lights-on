@@ -1,0 +1,88 @@
+import styled from '@emotion/styled'
+import { formatWatts } from '../lib/format'
+import { formatMinutes } from '../lib/time'
+import type { Plan } from '../schemas/api'
+
+const Wrap = styled.section`
+  margin-top: ${(p) => p.theme.space(3)};
+  font-size: 0.875rem;
+  p {
+    margin: 0 0 ${(p) => p.theme.space(1)};
+  }
+  .over {
+    color: ${(p) => p.theme.colors.warning};
+  }
+  .bar {
+    position: relative;
+    display: flex;
+    height: 0.75rem;
+    background: ${(p) => p.theme.colors.surface};
+    border-radius: 2px;
+  }
+  .bar span {
+    background: ${(p) => p.theme.colors.task};
+    border-right: 2px solid ${(p) => p.theme.colors.bg};
+  }
+  .bar.over span {
+    background: ${(p) => p.theme.colors.warning};
+  }
+  .limit {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: ${(p) => p.theme.colors.text};
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 ${(p) => p.theme.space(3)};
+    margin: ${(p) => p.theme.space(1)} 0 0;
+    padding: 0;
+    list-style: none;
+    color: ${(p) => p.theme.colors.muted};
+  }
+`
+
+/**
+ * What is drawing power at one time of the day, stacked against the inverter limit. With no time picked it shows
+ * the busiest time. The bar is drawn to one scale for the whole day, so it doesn't jump as the time changes.
+ */
+export function LoadBar({ plan, at }: { plan: Plan; at: number | null }) {
+  const busiest = plan.load.reduce((most, span) => (span.watts > most.watts ? span : most), plan.load[0])
+  const time = at ?? busiest?.start ?? 0
+  const running = plan.tasks.filter((task) => task.start <= time && time < task.start + task.minutes)
+  const total = running.reduce((sum, task) => sum + task.appliance.watts, 0)
+  const limit = plan.area.inverterLimitWatts
+  const over = limit !== null && total > limit
+  const scale = Math.max(limit ?? 0, busiest?.watts ?? 0, 1)
+  const share = (watts: number) => `${(watts / scale) * 100}%`
+
+  return (
+    <Wrap aria-label="Load">
+      <p>
+        <strong>{at === null ? `Busiest, ${formatMinutes(time)}` : `At ${formatMinutes(time)}`}:</strong>{' '}
+        {formatWatts(total)}
+        {limit !== null && ` of the ${formatWatts(limit)} limit`}
+        {over && <span className="over"> (over)</span>}
+      </p>
+      <div className={over ? 'bar over' : 'bar'} aria-hidden="true">
+        {running.map((task) => (
+          <span key={task.id} style={{ width: share(task.appliance.watts) }} />
+        ))}
+        {limit !== null && <i className="limit" style={{ left: share(limit) }} />}
+      </div>
+      <ul aria-label="Running">
+        {running.length === 0 ? (
+          <li>Nothing running.</li>
+        ) : (
+          running.map((task) => (
+            <li key={task.id}>
+              {task.appliance.name} {formatWatts(task.appliance.watts)}
+            </li>
+          ))
+        )}
+      </ul>
+    </Wrap>
+  )
+}

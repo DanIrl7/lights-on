@@ -1,6 +1,6 @@
 import { useTheme } from '@emotion/react'
 import styled from '@emotion/styled'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { memo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useFetcher } from 'react-router'
 import { formatWeekday } from '../lib/date'
 import { capitalise, formatHours, statusText } from '../lib/format'
@@ -18,6 +18,7 @@ import {
   type Placement,
 } from '../lib/ring'
 import { formatMinutes } from '../lib/time'
+import { LoadBar } from './LoadBar'
 import type { planAction } from '../routes/plan.action'
 import type { Plan, Span, Task } from '../schemas/api'
 
@@ -129,6 +130,40 @@ function pointerMinutes(e: PointerEvent<SVGElement>): number {
 const between = ({ start, minutes }: Placement, separator = '–') =>
   `${formatMinutes(start)}${separator}${formatMinutes(start + minutes)}`
 
+/** Ticks every 15 minutes and labels every 3 hours. Never changes, so it never re-renders as the pointer moves. */
+const Dial = memo(function Dial() {
+  const { colors } = useTheme()
+  return (
+    <>
+      {Array.from({ length: DAY / STEP }, (_, i) => {
+        const minutes = i * STEP
+        const hour = minutes % 60 === 0
+        const from = pointAt(minutes, TICKS)
+        const to = pointAt(minutes, TICKS + (hour ? 10 : 4))
+        return (
+          <line
+            key={minutes}
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+            stroke={hour ? colors.text : colors.muted}
+            strokeWidth={hour ? 2 : 1}
+          />
+        )
+      })}
+      {Array.from({ length: 8 }, (_, i) => {
+        const { x, y } = pointAt(i * 180, LABELS)
+        return (
+          <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">
+            {String(i * 3).padStart(2, '0')}
+          </text>
+        )
+      })}
+    </>
+  )
+})
+
 type TaskArcProps = {
   task: Task
   inner: number
@@ -137,10 +172,12 @@ type TaskArcProps = {
   helpId: string
   announce: (message: string) => void
   onDelete: () => void
+  /** Tells the load bar which time to show: where this task starts while it is focused. */
+  onProbe: (minutes: number | null) => void
 }
 
 /** One task on the ring: a slider whose value is its start time. */
-function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: TaskArcProps) {
+function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onProbe }: TaskArcProps) {
   const { colors } = useTheme()
   const fetcher = useFetcher<typeof planAction>()
   const [draft, setDraft] = useState<Placement | null>(null)
@@ -229,6 +266,7 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: Ta
 
     e.preventDefault()
     setDraft(next)
+    onProbe(next.start)
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => send('move', next), SAVE_DELAY)
   }
@@ -247,8 +285,12 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: Ta
       aria-valuetext={`${between(shown, ' to ')}, ${statusText(status, outageMinutes)}`}
       aria-describedby={helpId}
       onKeyDown={onKeyDown}
-      // Leaving the task saves a waiting move straight away.
-      onBlur={() => timer.current !== undefined && draft && send('move', draft)}
+      onFocus={() => onProbe(shown.start)}
+      onBlur={() => {
+        onProbe(null)
+        // Leaving the task saves a waiting move straight away.
+        if (timer.current !== undefined && draft) send('move', draft)
+      }}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
@@ -284,6 +326,8 @@ export function RingClock({ plan }: { plan: Plan }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const helpId = useId()
   const [message, setMessage] = useState('')
+  // The time the load bar shows: under the pointer, or where the focused task starts.
+  const [probe, setProbe] = useState<number | null>(null)
 
   // Creation order, not time order: a task moved past another must not move in the DOM, or it would lose focus.
   const tasks = [...plan.tasks].sort((a, b) => a.id - b.id)
@@ -301,6 +345,8 @@ export function RingClock({ plan }: { plan: Plan }) {
         role="group"
         aria-label={`24-hour clock: ${formatHours(powerMinutes)} of power, ${count}`}
         tabIndex={-1}
+        onPointerMove={(e) => setProbe(pointerMinutes(e))}
+        onPointerLeave={() => setProbe(null)}
       >
         <g aria-hidden="true">
           {plan.outages.map((span) => (
@@ -312,31 +358,7 @@ export function RingClock({ plan }: { plan: Plan }) {
           {plan.overLimit.map((span) => (
             <path key={`over-${span.start}`} d={arcPath(span.start, span.end, ...OVER_LIMIT)} fill={colors.warning} />
           ))}
-          {Array.from({ length: DAY / STEP }, (_, i) => {
-            const minutes = i * STEP
-            const hour = minutes % 60 === 0
-            const from = pointAt(minutes, TICKS)
-            const to = pointAt(minutes, TICKS + (hour ? 10 : 4))
-            return (
-              <line
-                key={minutes}
-                x1={from.x}
-                y1={from.y}
-                x2={to.x}
-                y2={to.y}
-                stroke={hour ? colors.text : colors.muted}
-                strokeWidth={hour ? 2 : 1}
-              />
-            )
-          })}
-          {Array.from({ length: 8 }, (_, i) => {
-            const { x, y } = pointAt(i * 180, LABELS)
-            return (
-              <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">
-                {String(i * 3).padStart(2, '0')}
-              </text>
-            )
-          })}
+          <Dial />
         </g>
 
         {tasks.map((task, i) => {
@@ -351,6 +373,7 @@ export function RingClock({ plan }: { plan: Plan }) {
               helpId={helpId}
               announce={setMessage}
               onDelete={() => svgRef.current?.focus()}
+              onProbe={setProbe}
             />
           )
         })}
@@ -364,6 +387,7 @@ export function RingClock({ plan }: { plan: Plan }) {
           </text>
         </g>
       </Svg>
+      <LoadBar plan={plan} at={probe} />
       <Help id={helpId}>
         Tab to a task, then: <kbd>←</kbd> <kbd>→</kbd> move it 15 minutes, <kbd>Shift</kbd> + arrows change its length,{' '}
         <kbd>S</kbd> finds a slot with power, <kbd>Delete</kbd> removes it.
