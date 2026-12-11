@@ -28,6 +28,9 @@ when@test:
 
 when@prod:
     doctrine:
+        dbal:
+            # Neon's pooled connection reports an empty server version, so pin it instead of auto-detecting.
+            server_version: '16'
         orm:
             query_cache_driver:
                 type: pool
