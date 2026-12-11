@@ -6,11 +6,13 @@ use App\Dto\AreaInput;
 use App\Dto\WindowInput;
 use App\Dto\WindowsInput;
 use App\Entity\Area;
+use App\Entity\Task;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/areas')]
@@ -58,6 +60,9 @@ final class AreaController extends AbstractController
     #[Route('/{id}', name: 'area_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function delete(Area $area): Response
     {
+        if ($this->em->getRepository(Task::class)->count(['area' => $area]) > 0) {
+            throw new ConflictHttpException('The area still has tasks.');
+        }
         $this->em->remove($area);
         $this->em->flush();
 
