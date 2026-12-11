@@ -1,9 +1,12 @@
 import styled from '@emotion/styled'
-import { Form, Link, useLoaderData } from 'react-router'
+import { useEffect, useId, useRef } from 'react'
+import { Form, Link, useFetcher, useLoaderData } from 'react-router'
+import { Field } from '../components/Field'
 import { addDays, formatDate } from '../lib/date'
 import { formatWatts, statusText } from '../lib/format'
 import { formatMinutes } from '../lib/time'
-import type { Span } from '../schemas/api'
+import type { Appliance, Plan, Span, Task } from '../schemas/api'
+import type { planAction } from './plan.action'
 import type { planLoader } from './plan.loader'
 
 const spans = (list: Span[]) => list.map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`).join(', ')
@@ -51,10 +54,154 @@ const Table = styled.table`
   .outage {
     color: ${(p) => p.theme.colors.conflict};
   }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `
 
+const AddCard = styled.section`
+  margin-top: ${(p) => p.theme.space(6)};
+  padding: ${(p) => p.theme.space(4)};
+  background: ${(p) => p.theme.colors.surface};
+  border-radius: ${(p) => p.theme.radius};
+  h3 {
+    margin-top: 0;
+  }
+  form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: ${(p) => p.theme.space(3)};
+    align-items: start;
+  }
+  .field {
+    display: grid;
+    gap: ${(p) => p.theme.space(1)};
+    label {
+      font-weight: 600;
+    }
+  }
+  .error {
+    margin: 0;
+    color: ${(p) => p.theme.colors.conflict};
+    font-size: 0.875rem;
+  }
+  button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+`
+
+function AddTask({ plan, appliances }: { plan: Plan; appliances: Appliance[] }) {
+  const fetcher = useFetcher<typeof planAction>()
+  const formRef = useRef<HTMLFormElement>(null)
+  const id = useId()
+  const errors = fetcher.data?.errors
+  const busy = fetcher.state !== 'idle'
+
+  useEffect(() => {
+    if (fetcher.state === 'idle' && fetcher.data?.ok) formRef.current?.reset()
+  }, [fetcher.state, fetcher.data])
+
+  if (appliances.length === 0) {
+    return (
+      <p>
+        To plan a task, first <Link to="/appliances">add an appliance</Link>.
+      </p>
+    )
+  }
+
+  return (
+    <AddCard aria-labelledby={`${id}-title`}>
+      <h3 id={`${id}-title`}>Add a task</h3>
+      {/* Keyed on the day so the start time defaults to that day's first power window. */}
+      <fetcher.Form method="post" ref={formRef} noValidate key={plan.date} aria-labelledby={`${id}-title`}>
+        <input type="hidden" name="date" value={plan.date} />
+        <div className="field">
+          <label htmlFor={`${id}-appliance`}>Appliance</label>
+          <select
+            id={`${id}-appliance`}
+            name="applianceId"
+            defaultValue=""
+            required
+            aria-invalid={errors?.applianceId ? true : undefined}
+            aria-describedby={errors?.applianceId ? `${id}-appliance-error` : undefined}
+            onChange={(e) => {
+              // Start from the appliance's usual run time.
+              const chosen = appliances.find((a) => String(a.id) === e.target.value)
+              const minutes = e.target.form?.elements.namedItem('minutes')
+              if (chosen && minutes instanceof HTMLInputElement) minutes.value = String(chosen.defaultMinutes)
+            }}
+          >
+            <option value="" disabled>
+              Choose…
+            </option>
+            {appliances.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({formatWatts(a.watts)})
+              </option>
+            ))}
+          </select>
+          {errors?.applianceId && (
+            <p className="error" id={`${id}-appliance-error`}>
+              {errors.applianceId.join(' ')}
+            </p>
+          )}
+        </div>
+        <Field
+          label="Start"
+          name="start"
+          type="time"
+          step={900}
+          required
+          defaultValue={formatMinutes(plan.powerOn[0]?.start ?? 360)}
+          errors={errors?.start}
+        />
+        <Field
+          label="Minutes"
+          name="minutes"
+          type="number"
+          min={15}
+          max={1440}
+          step={15}
+          required
+          defaultValue={60}
+          errors={errors?.minutes}
+        />
+        <Field label="Note" name="note" hint="Optional." maxLength={200} errors={errors?.note} />
+        <button type="submit" disabled={busy}>
+          {busy ? 'Adding…' : 'Add task'}
+        </button>
+      </fetcher.Form>
+    </AddCard>
+  )
+}
+
+function DeleteTask({ task }: { task: Task }) {
+  const fetcher = useFetcher<typeof planAction>()
+  return (
+    <fetcher.Form method="post">
+      <input type="hidden" name="id" value={task.id} />
+      <button
+        type="submit"
+        name="intent"
+        value="delete"
+        className="delete"
+        disabled={fetcher.state !== 'idle'}
+        aria-label={`Delete ${task.appliance.name} at ${formatMinutes(task.start)}`}
+      >
+        Delete
+      </button>
+    </fetcher.Form>
+  )
+}
+
 export function AreaPlan() {
-  const { plan } = useLoaderData<typeof planLoader>()
+  const { plan, appliances } = useLoaderData<typeof planLoader>()
   const { area, date } = plan
 
   return (
@@ -95,6 +242,9 @@ export function AreaPlan() {
               <th scope="col">Time</th>
               <th scope="col">Draw</th>
               <th scope="col">Power</th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -109,11 +259,15 @@ export function AreaPlan() {
                 </td>
                 <td>{formatWatts(task.appliance.watts)}</td>
                 <td className={task.status}>{capitalise(statusText(task.status, task.outageMinutes))}</td>
+                <td>
+                  <DeleteTask task={task} />
+                </td>
               </tr>
             ))}
           </tbody>
         </Table>
       )}
+      <AddTask plan={plan} appliances={appliances} />
     </section>
   )
 }

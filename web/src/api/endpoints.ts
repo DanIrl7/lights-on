@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { Appliance, Area, AreaDetail, Plan, type PowerWindow } from '../schemas/api'
+import { Appliance, Area, AreaDetail, Plan, Task, type PowerWindow } from '../schemas/api'
 import { api } from './client'
 
 export type AreaInput = { name: string; inverterLimitWatts: number | null }
 export type ApplianceInput = Omit<Appliance, 'id'>
+export type TaskInput = { applianceId: number; date: string; start: number; minutes: number; note: string }
 
 export const listAreas = () => api.get('/areas').then((r) => z.array(Area).parse(r.data))
 export const getArea = (id: number) => api.get(`/areas/${id}`).then((r) => AreaDetail.parse(r.data))
@@ -20,3 +21,6 @@ export const deleteAppliance = (id: number) => api.delete(`/appliances/${id}`).t
 
 export const getPlan = (areaId: number, date: string) =>
   api.get(`/areas/${areaId}/plan`, { params: { date } }).then((r) => Plan.parse(r.data))
+export const createTask = (areaId: number, input: TaskInput) =>
+  api.post(`/areas/${areaId}/tasks`, input).then((r) => Task.parse(r.data))
+export const deleteTask = (id: number) => api.delete(`/tasks/${id}`).then(() => undefined)

@@ -52,6 +52,13 @@ export function GlobalStyles() {
           color: ${t.colors.bg};
           font-weight: 600;
         }
+        /* Destructive, so it must not look like the green primary button. */
+        button.delete {
+          background: transparent;
+          border-color: ${t.colors.conflict};
+          color: ${t.colors.text};
+          font-weight: normal;
+        }
         button:disabled {
           opacity: 0.6;
           cursor: progress;

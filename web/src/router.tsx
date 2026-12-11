@@ -11,6 +11,7 @@ import { Home } from './routes/Home'
 import { homeAction } from './routes/home.action'
 import { homeLoader } from './routes/home.loader'
 import { Layout } from './routes/Layout'
+import { planAction } from './routes/plan.action'
 import { planLoader } from './routes/plan.loader'
 import { scheduleAction } from './routes/schedule.action'
 
@@ -21,7 +22,13 @@ export const routes: RouteObject[] = [
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <Home />, loader: homeLoader, action: homeAction, hydrateFallbackElement: <Loading /> },
-      { path: 'areas/:id/plan', element: <AreaPlan />, loader: planLoader, hydrateFallbackElement: <Loading /> },
+      {
+        path: 'areas/:id/plan',
+        element: <AreaPlan />,
+        loader: planLoader,
+        action: planAction,
+        hydrateFallbackElement: <Loading />,
+      },
       {
         path: 'areas/:id/schedule',
         element: <AreaSchedule />,

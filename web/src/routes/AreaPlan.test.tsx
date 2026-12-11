@@ -4,60 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { getPlan } from '../api/endpoints'
+import { createTask, deleteTask, getPlan, listAppliances } from '../api/endpoints'
 import { today } from '../lib/date'
 import { routes } from '../router'
-import type { Plan } from '../schemas/api'
+import { iron, mondayPlan, pump } from '../test/fixtures'
 import { theme } from '../theme/theme'
 
 vi.mock('../api/endpoints')
-
-const pump = { id: 1, name: 'Borehole pump', watts: 750, defaultMinutes: 60, essential: true }
-const iron = { id: 5, name: 'Iron', watts: 1200, defaultMinutes: 45, essential: false }
-
-export const mondayPlan: Plan = {
-  date: '2026-12-14',
-  area: { id: 1, name: 'Roma, Lusaka', inverterLimitWatts: 1500, createdAt: '2026-12-11T13:21:37+00:00' },
-  powerOn: [
-    { start: 300, end: 540 },
-    { start: 1020, end: 1260 },
-  ],
-  outages: [
-    { start: 0, end: 300 },
-    { start: 540, end: 1020 },
-    { start: 1260, end: 1440 },
-  ],
-  tasks: [
-    {
-      id: 7,
-      appliance: pump,
-      date: '2026-12-14',
-      start: 360,
-      minutes: 60,
-      note: 'Fill the tank',
-      status: 'ok',
-      outageMinutes: 0,
-    },
-    {
-      id: 8,
-      appliance: iron,
-      date: '2026-12-14',
-      start: 375,
-      minutes: 180,
-      note: '',
-      status: 'partial',
-      outageMinutes: 15,
-    },
-  ],
-  load: [
-    { start: 0, end: 360, watts: 0 },
-    { start: 360, end: 375, watts: 750 },
-    { start: 375, end: 420, watts: 1950 },
-    { start: 420, end: 555, watts: 1200 },
-    { start: 555, end: 1440, watts: 0 },
-  ],
-  overLimit: [{ start: 375, end: 420 }],
-}
 
 function renderPlan(path: string) {
   render(
@@ -71,6 +24,7 @@ function renderPlan(path: string) {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getPlan).mockImplementation(async (_id, date) => ({ ...mondayPlan, date }))
+  vi.mocked(listAppliances).mockResolvedValue([pump, iron])
 })
 
 describe('day plan route', () => {
@@ -86,8 +40,8 @@ describe('day plan route', () => {
       .getAllByRole('row')
       .slice(1)
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Borehole pumpFill the tank06:00–07:00750 WIn a power window',
-      'Iron06:15–09:151.2 kW15 min in an outage',
+      'Borehole pumpFill the tank06:00–07:00750 WIn a power windowDelete',
+      'Iron06:15–09:151.2 kW15 min in an outageDelete',
     ])
   })
 
@@ -117,6 +71,80 @@ describe('day plan route', () => {
 
     expect(await screen.findByText('No tasks planned for this day.')).toBeInTheDocument()
     expect(screen.queryByText(/inverter limit/)).not.toBeInTheDocument()
+  })
+
+  it('adds a task, starting from the appliance’s usual run time', async () => {
+    vi.mocked(createTask).mockResolvedValue(mondayPlan.tasks[1])
+    const user = renderPlan('/areas/1/plan?date=2026-12-14')
+    const form = await screen.findByRole('form', { name: 'Add a task' })
+
+    expect(within(form).getByLabelText('Start')).toHaveValue('05:00')
+    await user.selectOptions(within(form).getByLabelText('Appliance'), 'Iron (1.2 kW)')
+    expect(within(form).getByLabelText('Minutes')).toHaveValue(45)
+    await user.clear(within(form).getByLabelText('Start'))
+    await user.type(within(form).getByLabelText('Start'), '17:30')
+    await user.type(within(form).getByLabelText(/Note/), ' Work shirts ')
+    await user.click(within(form).getByRole('button', { name: 'Add task' }))
+
+    await vi.waitFor(() => expect(within(form).getByLabelText('Appliance')).toHaveValue(''))
+    expect(createTask).toHaveBeenCalledWith(1, {
+      applianceId: 5,
+      date: '2026-12-14',
+      start: 1050,
+      minutes: 45,
+      note: 'Work shirts',
+    })
+    expect(getPlan).toHaveBeenCalledTimes(2)
+  })
+
+  it('checks the task before sending it', async () => {
+    const user = renderPlan('/areas/1/plan?date=2026-12-14')
+    const form = await screen.findByRole('form', { name: 'Add a task' })
+
+    await user.click(within(form).getByRole('button', { name: 'Add task' }))
+    await vi.waitFor(() =>
+      expect(within(form).getByLabelText('Appliance')).toHaveAccessibleDescription('Choose an appliance.'),
+    )
+
+    await user.selectOptions(within(form).getByLabelText('Appliance'), 'Borehole pump (750 W)')
+    await user.clear(within(form).getByLabelText('Start'))
+    await user.type(within(form).getByLabelText('Start'), '23:30')
+    await user.click(within(form).getByRole('button', { name: 'Add task' }))
+    await vi.waitFor(() =>
+      expect(within(form).getByLabelText('Minutes')).toHaveAccessibleDescription('The task must end by midnight.'),
+    )
+    expect(createTask).not.toHaveBeenCalled()
+  })
+
+  it('shows the API’s errors on the form', async () => {
+    vi.mocked(createTask).mockRejectedValue(
+      new ApiError('validation_failed', 422, { applianceId: ['Unknown appliance.'] }),
+    )
+    const user = renderPlan('/areas/1/plan?date=2026-12-14')
+    const form = await screen.findByRole('form', { name: 'Add a task' })
+
+    await user.selectOptions(within(form).getByLabelText('Appliance'), 'Iron (1.2 kW)')
+    await user.click(within(form).getByRole('button', { name: 'Add task' }))
+
+    expect(await within(form).findByText('Unknown appliance.')).toBeInTheDocument()
+  })
+
+  it('deletes a task', async () => {
+    vi.mocked(deleteTask).mockResolvedValue(undefined)
+    const user = renderPlan('/areas/1/plan?date=2026-12-14')
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Borehole pump at 06:00' }))
+
+    await vi.waitFor(() => expect(getPlan).toHaveBeenCalledTimes(2))
+    expect(deleteTask).toHaveBeenCalledWith(7)
+  })
+
+  it('points to the appliances page when there are none', async () => {
+    vi.mocked(listAppliances).mockResolvedValue([])
+    renderPlan('/areas/1/plan?date=2026-12-14')
+
+    expect(await screen.findByRole('link', { name: 'add an appliance' })).toHaveAttribute('href', '/appliances')
+    expect(screen.queryByRole('form', { name: 'Add a task' })).not.toBeInTheDocument()
   })
 
   it('shows not found for an unknown area', async () => {
