@@ -45,6 +45,7 @@ const Wrap = styled.div`
     padding: ${(p) => p.theme.space(1)} ${(p) => p.theme.space(3)};
     border-radius: 999px;
     background: ${(p) => p.theme.colors.surface};
+    border: 1px solid ${(p) => p.theme.colors.border};
     font-size: 0.875rem;
   }
   .slow {
@@ -57,8 +58,7 @@ const Wrap = styled.div`
     width: min(32rem, calc(100% - 2rem));
     margin: 0;
     padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
-    border-radius: ${(p) => p.theme.radius};
-    background: ${(p) => p.theme.colors.surface};
+    ${(p) => p.theme.card}
     border-left: 4px solid ${(p) => p.theme.colors.accent};
   }
   @media (prefers-reduced-motion: reduce) {

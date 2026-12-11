@@ -27,6 +27,7 @@ const Region = styled.div`
   &.open {
     padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
     background: ${(p) => p.theme.colors.surface};
+    border: 1px solid ${(p) => p.theme.colors.border};
     border-left: 4px solid ${(p) => p.theme.colors.accent};
     &.error {
       border-left-color: ${(p) => p.theme.colors.conflict};

@@ -14,10 +14,15 @@ export function GlobalStyles() {
           /* Native controls (time pickers, scrollbars) follow the dark theme. */
           color-scheme: dark;
         }
+        /* Warm ambient light, like the glow of a sunset or lit windows, falling into the dark from above. */
         body {
           margin: 0;
+          min-height: 100vh;
           font-family: ${t.font};
-          background: ${t.colors.bg};
+          background:
+            radial-gradient(70rem 30rem at 50% -12rem, rgb(234 88 12 / 0.16), transparent 70%),
+            radial-gradient(50rem 30rem at 110% 110%, rgb(245 158 11 / 0.05), transparent 70%), ${t.colors.bg};
+          background-attachment: fixed;
           color: ${t.colors.text};
           line-height: 1.5;
         }

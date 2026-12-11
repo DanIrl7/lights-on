@@ -17,8 +17,7 @@ const Card = styled.div`
   display: grid;
   gap: ${(p) => p.theme.space(3)};
   padding: ${(p) => p.theme.space(4)};
-  background: ${(p) => p.theme.colors.surface};
-  border-radius: ${(p) => p.theme.radius};
+  ${(p) => p.theme.card}
   ${(p) => p.theme.breakpoints.md} {
     grid-template-columns: 2fr 1fr 1fr auto auto;
     align-items: end;
