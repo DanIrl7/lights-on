@@ -92,6 +92,11 @@ export function Home() {
       <title>Your areas · Lights On</title>
       <h2 id="areas-title">Your areas</h2>
       <p>Choose your area to see when you’ll have power, and plan your day around it.</p>
+      <p>
+        <Muted>
+          This is a shared demo: other visitors see your changes, and each day it goes back to the sample plan.
+        </Muted>
+      </p>
       {/* Open until the first two steps are done; a returning visitor can still open it. */}
       <Guide open={areas.length === 0 || appliances.length === 0}>
         <summary>How Lights On works</summary>
