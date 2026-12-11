@@ -35,6 +35,12 @@ describe('LoadBar', () => {
     expect(screen.getByRole('list', { name: 'Running' })).toHaveTextContent('Nothing running.')
   })
 
+  it('says there is no load on a day without tasks instead of naming a busiest time', () => {
+    renderBar(null, { ...mondayPlan, tasks: [], load: [{ start: 0, end: 1440, watts: 0 }], overLimit: [] })
+
+    expect(screen.getByRole('region', { name: 'Load' })).toHaveTextContent('No load planned. 0 W of the 1.5 kW limit')
+  })
+
   it('leaves the limit out for an area without an inverter', () => {
     const container = renderBar(360, { ...mondayPlan, area: { ...mondayPlan.area, inverterLimitWatts: null } })
 

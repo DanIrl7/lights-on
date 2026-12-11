@@ -61,7 +61,11 @@ export function LoadBar({ plan, at }: { plan: Plan; at: number | null }) {
   return (
     <Wrap aria-label="Load">
       <p>
-        <strong>{at === null ? `Busiest, ${formatMinutes(time)}` : `At ${formatMinutes(time)}`}:</strong>{' '}
+        {at === null && !busiest?.watts ? (
+          <strong>No load planned.</strong>
+        ) : (
+          <strong>{at === null ? `Busiest, ${formatMinutes(time)}` : `At ${formatMinutes(time)}`}:</strong>
+        )}{' '}
         {formatWatts(total)}
         {limit !== null && ` of the ${formatWatts(limit)} limit`}
         {over && <span className="over"> (over)</span>}
