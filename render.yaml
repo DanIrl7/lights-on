@@ -1,0 +1,19 @@
+# Render Blueprint for the API. The database lives on Neon; paste its connection string into DATABASE_URL.
+services:
+  - type: web
+    name: lights-on-api
+    runtime: docker
+    plan: free
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: APP_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ALLOW_ORIGIN
+        sync: false
