@@ -1,5 +1,8 @@
 import type { RouteObject } from 'react-router'
 import { Loading } from './components/Loading'
+import { Appliances } from './routes/Appliances'
+import { appliancesAction } from './routes/appliances.action'
+import { appliancesLoader } from './routes/appliances.loader'
 import { areaLoader } from './routes/area.loader'
 import { AreaSchedule } from './routes/AreaSchedule'
 import { ErrorPage } from './routes/ErrorPage'
@@ -19,6 +22,13 @@ export const routes: RouteObject[] = [
         path: 'areas/:id/schedule',
         element: <AreaSchedule />,
         loader: areaLoader,
+        hydrateFallbackElement: <Loading />,
+      },
+      {
+        path: 'appliances',
+        element: <Appliances />,
+        loader: appliancesLoader,
+        action: appliancesAction,
         hydrateFallbackElement: <Loading />,
       },
     ],
