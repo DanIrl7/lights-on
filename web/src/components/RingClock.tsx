@@ -1,10 +1,22 @@
 import { useTheme } from '@emotion/react'
 import styled from '@emotion/styled'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useFetcher } from 'react-router'
 import { formatWeekday } from '../lib/date'
 import { capitalise, formatHours, statusText } from '../lib/format'
-import { arcPath, conflictOf, DAY, lanes, moveBy, pointAt, resizeBy, STEP, type Placement } from '../lib/ring'
+import {
+  arcPath,
+  conflictOf,
+  DAY,
+  lanes,
+  minutesAt,
+  moveBy,
+  pointAt,
+  resizeBy,
+  STEP,
+  turnBetween,
+  type Placement,
+} from '../lib/ring'
 import { formatMinutes } from '../lib/time'
 import type { planAction } from '../routes/plan.action'
 import type { Plan, Span, Task } from '../schemas/api'
@@ -42,10 +54,24 @@ const Svg = styled.svg`
     fill: ${(p) => p.theme.colors.conflict};
   }
   [role='slider'] {
-    cursor: pointer;
+    cursor: grab;
     outline: none;
+    /* Dragging a task must not scroll the page on a touch screen. */
+    touch-action: none;
+    user-select: none;
   }
-  [role='slider']:focus path {
+  .handle {
+    cursor: ew-resize;
+    fill: ${(p) => p.theme.colors.text};
+    stroke: ${(p) => p.theme.colors.bg};
+    stroke-width: 2px;
+    opacity: 0;
+  }
+  [role='slider']:hover .handle,
+  [role='slider']:focus .handle {
+    opacity: 1;
+  }
+  [role='slider']:focus .arc {
     stroke: ${(p) => p.theme.colors.focus};
     stroke-width: 3px;
   }
@@ -94,6 +120,12 @@ const Legend = styled.ul`
   }
 `
 
+/** The time under the pointer: its angle around the centre of the ring, whatever size the ring is drawn at. */
+function pointerMinutes(e: PointerEvent<SVGElement>): number {
+  const box = (e.currentTarget.ownerSVGElement ?? e.currentTarget).getBoundingClientRect()
+  return minutesAt({ x: e.clientX - box.left - box.width / 2, y: e.clientY - box.top - box.height / 2 })
+}
+
 const between = ({ start, minutes }: Placement, separator = '–') =>
   `${formatMinutes(start)}${separator}${formatMinutes(start + minutes)}`
 
@@ -128,6 +160,31 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: Ta
     window.clearTimeout(timer.current)
     timer.current = undefined
     void fetcher.submit({ intent, id: task.id, ...placement }, { method: 'post' })
+  }
+
+  // Dragging: the arc moves the task, the handle at its end resizes it. The pointer's angle gives a time; adding up
+  // the short way round between readings lets a drag cross midnight without jumping.
+  const drag = useRef<{ resize: boolean; origin: Placement; last: number; turned: number } | null>(null)
+  const dragged = ({ resize, origin, turned }: NonNullable<typeof drag.current>) =>
+    resize ? resizeBy(origin, turned) : moveBy(origin, turned)
+
+  const onPointerDown = (resize: boolean) => (e: PointerEvent<SVGElement>) => {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    drag.current = { resize, origin: shown, last: pointerMinutes(e), turned: 0 }
+  }
+  const onPointerMove = (e: PointerEvent<SVGElement>) => {
+    const current = drag.current
+    if (!current) return
+    const now = pointerMinutes(e)
+    current.turned += turnBetween(current.last, now)
+    current.last = now
+    setDraft(dragged(current))
+  }
+  const onPointerUp = () => {
+    const current = drag.current
+    drag.current = null
+    if (current && current.turned !== 0) send('move', dragged(current))
   }
 
   // Once a save is back (and the plan reloaded), the API's answer replaces the draft: that is the rollback when it
@@ -177,6 +234,7 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: Ta
   }
 
   if (intent === 'delete') return null
+  const handle = pointAt(shown.start + shown.minutes, (inner + outer) / 2)
 
   return (
     <g
@@ -191,11 +249,17 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: Ta
       onKeyDown={onKeyDown}
       // Leaving the task saves a waiting move straight away.
       onBlur={() => timer.current !== undefined && draft && send('move', draft)}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
     >
       <path
+        className="arc"
         d={arcPath(shown.start, shown.start + shown.minutes, inner, outer)}
         fill={status === 'ok' ? colors.task : colors.conflict}
+        onPointerDown={onPointerDown(false)}
       />
+      <circle className="handle" cx={handle.x} cy={handle.y} r={7} onPointerDown={onPointerDown(true)} />
       <g className="readout" aria-hidden="true">
         <text className="name" y={-16} textAnchor="middle">
           {name}

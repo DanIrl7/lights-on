@@ -60,6 +60,9 @@ export function lanes(tasks: { start: number; minutes: number }[]): number[] {
   return result
 }
 
+/** The shortest way round from one time to another, in minutes: dragging across midnight is a small step. */
+export const turnBetween = (from: number, to: number) => ((((to - from + DAY / 2) % DAY) + DAY) % DAY) - DAY / 2
+
 /** Where a task sits in the day. A task must end by midnight. */
 export type Placement = { start: number; minutes: number }
 
