@@ -111,6 +111,8 @@ describe('ring clock keyboard', () => {
     await user.keyboard('s')
 
     await vi.waitFor(() => expect(status()).toHaveTextContent('Iron moved to 17:00 to 20:00, with power.'))
+    // The power-use bar follows the task to its new time, as it does for arrow-key moves.
+    expect(screen.getByRole('region', { name: 'Power use' })).toHaveTextContent(/^At 17:00:/)
     expect(suggestSlot).toHaveBeenCalledWith(8)
     expect(moveTask).toHaveBeenLastCalledWith(8, { start: 1020, minutes: 180 })
   })
