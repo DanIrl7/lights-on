@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Dto\AreaInput;
+use App\Dto\WindowInput;
+use App\Dto\WindowsInput;
 use App\Entity\Area;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,6 +43,18 @@ final class AreaController extends AbstractController
     #[Route('/{id}', name: 'area_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Area $area): JsonResponse
     {
-        return $this->json($area, context: ['groups' => 'area']);
+        return $this->json($area, context: ['groups' => ['area', 'area:detail']]);
+    }
+
+    #[Route('/{id}/windows', name: 'area_windows', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function replaceWindows(Area $area, #[MapRequestPayload] WindowsInput $input): JsonResponse
+    {
+        $area->replaceWindows(array_map(
+            fn (WindowInput $window) => [$window->weekday, $window->start, $window->end],
+            $input->windows,
+        ));
+        $this->em->flush();
+
+        return $this->show($area);
     }
 }
