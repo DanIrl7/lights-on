@@ -1,3 +1,5 @@
+import type { ConflictStatus, Span } from '../schemas/api'
+
 /**
  * Geometry for the 24-hour ring. Times are minutes since midnight, midnight is at the top and the day runs
  * clockwise. The ring is drawn around the origin (an SVG viewBox centred on 0 0), so no centre is passed around.
@@ -56,4 +58,38 @@ export function lanes(tasks: { start: number; minutes: number }[]): number[] {
     result[i] = lane
   }
   return result
+}
+
+/** Where a task sits in the day. A task must end by midnight. */
+export type Placement = { start: number; minutes: number }
+
+const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max)
+
+/** Shifts a task by some minutes, keeping it inside the day. */
+export const moveBy = ({ start, minutes }: Placement, delta: number): Placement => ({
+  start: clamp(start + delta, 0, DAY - minutes),
+  minutes,
+})
+
+/** Lengthens or shortens a task from its end: at least 15 minutes, and done by midnight. */
+export const resizeBy = ({ start, minutes }: Placement, delta: number): Placement => ({
+  start,
+  minutes: clamp(minutes + delta, STEP, DAY - start),
+})
+
+/**
+ * How much of a task would fall in an outage, worked out in the browser so a task being moved can be coloured and
+ * announced before the API answers. The API's ConflictDetector has the last word once the move is saved.
+ */
+export function conflictOf(
+  { start, minutes }: Placement,
+  powerOn: Span[],
+): { status: ConflictStatus; outageMinutes: number } {
+  const end = start + minutes
+  const powered = powerOn.reduce(
+    (sum, span) => sum + Math.max(0, Math.min(end, span.end) - Math.max(start, span.start)),
+    0,
+  )
+  const outageMinutes = minutes - powered
+  return { status: outageMinutes === 0 ? 'ok' : powered === 0 ? 'outage' : 'partial', outageMinutes }
 }

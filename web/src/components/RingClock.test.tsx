@@ -1,14 +1,16 @@
 import { ThemeProvider } from '@emotion/react'
 import { render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { mondayPlan } from '../test/fixtures'
 import { theme } from '../theme/theme'
 import { RingClock } from './RingClock'
 
+// Each task has a fetcher, so the ring needs a data router around it.
 const renderRing = (plan = mondayPlan) =>
   render(
     <ThemeProvider theme={theme}>
-      <RingClock plan={plan} />
+      <RouterProvider router={createMemoryRouter([{ path: '/', element: <RingClock plan={plan} /> }])} />
     </ThemeProvider>,
   )
 
@@ -16,7 +18,7 @@ describe('RingClock', () => {
   it('sums up the day for screen readers and keys its colours in words', () => {
     renderRing()
 
-    expect(screen.getByRole('img', { name: '24-hour clock: 8 h of power, 2 tasks' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '24-hour clock: 8 h of power, 2 tasks' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Key' })).toHaveTextContent(
       'Power onOutageTaskTask in an outageOver the inverter limit',
     )
@@ -43,6 +45,6 @@ describe('RingClock', () => {
     renderRing({ ...mondayPlan, date: '2026-12-19', tasks: [] })
 
     expect(screen.getByText('Saturday')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: '24-hour clock: 8 h of power, 0 tasks' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '24-hour clock: 8 h of power, 0 tasks' })).toBeInTheDocument()
   })
 })
