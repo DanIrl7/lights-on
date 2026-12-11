@@ -3,3 +3,8 @@ parameters:
     paths:
         - src
         - tests
+    ignoreErrors:
+        # Doctrine assigns generated ids; PHPStan can't see that without the doctrine extension.
+        -
+            identifier: property.unusedType
+            path: src/Entity/*
