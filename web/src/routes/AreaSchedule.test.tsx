@@ -84,6 +84,33 @@ describe('area schedule route', () => {
     expect(screen.getByRole('status')).toHaveTextContent('')
   })
 
+  it('imports a pasted schedule after a preview, then saves it', async () => {
+    const user = renderSchedule()
+    await user.click(await screen.findByText('Paste a schedule'))
+    await user.type(
+      screen.getByLabelText('Schedule text'),
+      'Mon-Fri 05:00-09:00{Enter}Sun 22:00-02:00{Enter}Power at 6',
+    )
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
+
+    const preview = screen.getByLabelText('Preview of the imported week')
+    expect(within(preview).getByText('Monday').nextElementSibling).toHaveTextContent('00:00–02:00, 05:00–09:00')
+    expect(within(preview).getByText('Saturday').nextElementSibling).toHaveTextContent('No power')
+    expect(
+      within(screen.getByRole('list', { name: 'Lines that couldn’t be read' })).getByRole('listitem'),
+    ).toHaveTextContent('Line 3, “Power at 6”')
+
+    await user.click(screen.getByRole('button', { name: 'Replace the schedule with this' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Check it, then save to keep it.')
+    expect(screen.getByLabelText('Monday window 1 ends')).toHaveValue('02:00')
+    expect(screen.getByLabelText('Sunday window 1 starts')).toHaveValue('22:00')
+    expect(replaceWindows).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Save schedule' }))
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'))
+    expect(vi.mocked(replaceWindows).mock.calls[0][1]).toHaveLength(7)
+  })
+
   it('shows not found for an unknown area', async () => {
     vi.mocked(getArea).mockRejectedValue(new ApiError('not_found', 404))
     renderSchedule('/areas/999/schedule')

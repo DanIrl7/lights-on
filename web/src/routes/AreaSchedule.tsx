@@ -1,21 +1,12 @@
 import styled from '@emotion/styled'
 import { useState } from 'react'
 import { Link, useFetcher, useLoaderData } from 'react-router'
-import { formatHours, formatWatts } from '../lib/format'
+import { ScheduleImport } from '../components/ScheduleImport'
+import { dayNames, formatHours, formatWatts } from '../lib/format'
 import { formatMinutes, parseTime } from '../lib/time'
 import { weekdays, type AreaDetail, type PowerWindow, type Weekday } from '../schemas/api'
 import type { areaLoader } from './area.loader'
 import type { scheduleAction } from './schedule.action'
-
-const dayNames: Record<Weekday, string> = {
-  mon: 'Monday',
-  tue: 'Tuesday',
-  wed: 'Wednesday',
-  thu: 'Thursday',
-  fri: 'Friday',
-  sat: 'Saturday',
-  sun: 'Sunday',
-}
 
 const Table = styled.table`
   width: 100%;
@@ -99,20 +90,30 @@ function ScheduleEditor({
   fetcher: ReturnType<typeof useFetcher<typeof scheduleAction>>
 }) {
   const [rows, setRows] = useState(() => toRows(area.windows))
+  // Set by an import; it stays until the imported week is saved.
+  const [notice, setNotice] = useState('')
   const errors = fetcher.data?.errors ?? {}
   const saving = fetcher.state !== 'idle'
 
   const update = (key: number, change: Partial<Row>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
 
-  const save = () =>
-    fetcher.submit(
+  const save = () => {
+    setNotice('')
+    void fetcher.submit(
       { windows: rows.map((row) => ({ weekday: row.weekday, start: startOf(row), end: endOf(row) })) },
       { method: 'put', encType: 'application/json' },
     )
+  }
 
   return (
     <>
+      <ScheduleImport
+        onUse={(windows) => {
+          setRows(toRows(windows))
+          setNotice('Schedule replaced from the pasted text. Check it, then save to keep it.')
+        }}
+      />
       <Table>
         <caption>When the power is on, by weekday. An end of 00:00 means midnight.</caption>
         <thead>
@@ -205,7 +206,7 @@ function ScheduleEditor({
         <button type="submit" onClick={save} disabled={saving}>
           {saving ? 'Saving…' : 'Save schedule'}
         </button>
-        <p role="status">{fetcher.state === 'idle' && fetcher.data?.ok ? 'Saved.' : ''}</p>
+        <p role="status">{notice || (fetcher.state === 'idle' && fetcher.data?.ok ? 'Saved.' : '')}</p>
       </Actions>
     </>
   )
