@@ -56,6 +56,12 @@ final class TaskController extends AbstractController
         return $this->json($this->plans->task($task));
     }
 
+    #[Route('/api/tasks/{id}/suggest', name: 'task_suggest', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function suggest(Task $task): JsonResponse
+    {
+        return $this->json(['start' => $this->plans->suggest($task)]);
+    }
+
     #[Route('/api/tasks/{id}', name: 'task_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function delete(Task $task): Response
     {

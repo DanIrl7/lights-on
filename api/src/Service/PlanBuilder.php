@@ -19,6 +19,7 @@ final class PlanBuilder
         private readonly ScheduleCalculator $schedule,
         private readonly ConflictDetector $conflicts,
         private readonly LoadCalculator $load,
+        private readonly SlotSuggester $slots,
     ) {
     }
 
@@ -28,8 +29,8 @@ final class PlanBuilder
     public function plan(Area $area, \DateTimeImmutable $date): array
     {
         $powerOn = $this->schedule->powerOn($area, $date);
-        $tasks = $this->em->getRepository(Task::class)->findBy(['area' => $area, 'date' => $date], ['start' => 'ASC', 'id' => 'ASC']);
-        $timeline = $this->load->timeline(array_map(fn (Task $task) => [$task->range(), $task->getAppliance()->getWatts()], $tasks));
+        $tasks = $this->tasksOn($area, $date);
+        $timeline = $this->timeline($tasks);
 
         return [
             'date' => $date->format('Y-m-d'),
@@ -50,6 +51,46 @@ final class PlanBuilder
     public function task(Task $task): array
     {
         return $this->withConflict($task, $this->schedule->powerOn($task->getArea(), $task->getDate()));
+    }
+
+    /**
+     * The earliest start where the task fits with power on and within the inverter limit,
+     * or null if nothing fits that day. Not saved: the client confirms with a move.
+     */
+    public function suggest(Task $task): ?int
+    {
+        $essential = $task->getAppliance()->isEssential();
+        // Essentials get first pick: they only make room for other essentials.
+        $others = array_filter(
+            $this->tasksOn($task->getArea(), $task->getDate()),
+            fn (Task $other) => $other !== $task && (!$essential || $other->getAppliance()->isEssential()),
+        );
+
+        return $this->slots->suggest(
+            $task->getMinutes(),
+            $task->getAppliance()->getWatts(),
+            $this->schedule->powerOn($task->getArea(), $task->getDate()),
+            $this->timeline(array_values($others)),
+            $task->getArea()->getInverterLimitWatts(),
+        );
+    }
+
+    /**
+     * @return list<Task>
+     */
+    private function tasksOn(Area $area, \DateTimeImmutable $date): array
+    {
+        return $this->em->getRepository(Task::class)->findBy(['area' => $area, 'date' => $date], ['start' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /**
+     * @param list<Task> $tasks
+     *
+     * @return list<array{start: int, end: int, watts: int}>
+     */
+    private function timeline(array $tasks): array
+    {
+        return $this->load->timeline(array_map(fn (Task $task) => [$task->range(), $task->getAppliance()->getWatts()], $tasks));
     }
 
     /**
