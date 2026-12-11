@@ -47,7 +47,23 @@ final class TaskApiTest extends ApiTestCase
             'start' => 360,
             'minutes' => 60,
             'note' => 'Fill the tank',
+            // Roma has no power windows yet.
+            'status' => 'outage',
+            'outageMinutes' => 60,
         ], $task);
+    }
+
+    public function testResponsesCarryTheConflictStatusForTheTasksDate(): void
+    {
+        // 2026-12-14 is a Monday.
+        $this->requestJson('PUT', "/api/areas/{$this->areaId}/windows", ['windows' => [
+            ['weekday' => 'mon', 'start' => 360, 'end' => 600],
+        ]]);
+        $task = $this->createTask(['start' => 540, 'minutes' => 120]);
+        self::assertSame(['partial', 60], [$task['status'], $task['outageMinutes']]);
+
+        $task = $this->requestJson('PATCH', "/api/tasks/{$task['id']}", ['start' => 360, 'minutes' => 120]);
+        self::assertSame(['ok', 0], [$task['status'], $task['outageMinutes']]);
     }
 
     public function testMovesAndResizesATask(): void

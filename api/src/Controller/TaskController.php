@@ -7,6 +7,7 @@ use App\Dto\TaskMoveInput;
 use App\Entity\Appliance;
 use App\Entity\Area;
 use App\Entity\Task;
+use App\Service\PlanBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,10 +21,10 @@ use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 final class TaskController extends AbstractController
 {
-    private const GROUPS = ['task', 'appliance'];
-
-    public function __construct(private readonly EntityManagerInterface $em)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly PlanBuilder $plans,
+    ) {
     }
 
     #[Route('/api/areas/{id}/tasks', name: 'task_create', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -40,7 +41,7 @@ final class TaskController extends AbstractController
         $this->em->persist($task);
         $this->em->flush();
 
-        return $this->json($task, Response::HTTP_CREATED, [], ['groups' => self::GROUPS]);
+        return $this->json($this->plans->task($task), Response::HTTP_CREATED);
     }
 
     #[Route('/api/tasks/{id}', name: 'task_move', requirements: ['id' => '\d+'], methods: ['PATCH'])]
@@ -52,7 +53,7 @@ final class TaskController extends AbstractController
         }
         $this->em->flush();
 
-        return $this->json($task, context: ['groups' => self::GROUPS]);
+        return $this->json($this->plans->task($task));
     }
 
     #[Route('/api/tasks/{id}', name: 'task_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
