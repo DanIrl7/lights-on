@@ -115,7 +115,9 @@ function ScheduleEditor({
         }}
       />
       <Table>
-        <caption>When the power is on, by weekday. An end of 00:00 means midnight.</caption>
+        <caption>
+          When the power is on, by weekday. A window ending at midnight (00:00, or 12:00 AM) runs to the end of the day.
+        </caption>
         <thead>
           <tr>
             <th scope="col">Day</th>

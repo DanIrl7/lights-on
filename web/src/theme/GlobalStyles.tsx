@@ -10,6 +10,10 @@ export function GlobalStyles() {
         *::after {
           box-sizing: border-box;
         }
+        :root {
+          /* Native controls (time pickers, scrollbars) follow the dark theme. */
+          color-scheme: dark;
+        }
         body {
           margin: 0;
           font-family: ${t.font};
