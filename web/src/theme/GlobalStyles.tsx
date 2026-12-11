@@ -28,13 +28,19 @@ export function GlobalStyles() {
           font: inherit;
           color: inherit;
         }
+        ::selection {
+          background: rgb(245 158 11 / 0.35);
+        }
         input,
         select,
         textarea {
           padding: ${t.space(2)} ${t.space(3)};
           background: ${t.colors.bg};
-          border: 1px solid ${t.colors.muted};
+          border: 1px solid ${t.colors.control};
           border-radius: ${t.radius};
+        }
+        input[type='checkbox'] {
+          accent-color: ${t.colors.accent};
         }
         input[aria-invalid='true'] {
           border-color: ${t.colors.conflict};
@@ -42,28 +48,39 @@ export function GlobalStyles() {
         button {
           padding: ${t.space(2)} ${t.space(4)};
           background: ${t.colors.surface};
-          border: 1px solid ${t.colors.muted};
+          border: 1px solid ${t.colors.control};
           border-radius: ${t.radius};
           cursor: pointer;
           transition:
             filter 0.15s,
+            border-color 0.15s,
+            box-shadow 0.15s,
             transform 0.05s;
         }
         /* Every button reacts to the pointer and to being pressed. */
         button:hover:not(:disabled) {
           filter: brightness(1.2);
+          border-color: ${t.colors.accent};
         }
         button:active:not(:disabled) {
           transform: translateY(1px);
         }
-        button[type='submit'] {
-          background: ${t.colors.powerOn};
-          border-color: ${t.colors.powerOn};
+        /* The main action on each page: the one warm light among dark buttons. Smaller submits (Save on each
+           appliance, Show a day) are .quiet and look like the others. */
+        button[type='submit']:not(.quiet, .delete) {
+          background: linear-gradient(${t.colors.accent}, ${t.colors.accentDeep});
+          border-color: ${t.colors.accent};
           color: ${t.colors.bg};
           font-weight: 600;
+          box-shadow: 0 0 16px rgb(245 158 11 / 0.25);
         }
-        /* Destructive, so it must not look like the green primary button. */
-        button.delete {
+        button[type='submit']:not(.quiet, .delete):hover:not(:disabled) {
+          filter: brightness(1.1);
+          box-shadow: 0 0 24px rgb(245 158 11 / 0.45);
+        }
+        /* Destructive, so it must not look like the amber main button. */
+        button.delete,
+        button.delete:hover:not(:disabled) {
           background: transparent;
           border-color: ${t.colors.conflict};
           color: ${t.colors.text};
@@ -82,10 +99,14 @@ export function GlobalStyles() {
           clip-path: inset(50%);
           white-space: nowrap;
         }
+        /* Links are text with an amber underline, and light up when pointed at. */
         a {
-          color: ${t.colors.focus};
+          color: ${t.colors.text};
+          text-decoration-color: ${t.colors.accent};
+          text-underline-offset: 0.2em;
         }
         a:hover {
+          color: ${t.colors.powerOn};
           text-decoration-thickness: 2px;
         }
         @media (prefers-reduced-motion: reduce) {

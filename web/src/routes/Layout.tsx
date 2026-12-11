@@ -12,7 +12,7 @@ const Header = styled.header`
   align-items: center;
   gap: ${(p) => p.theme.space(4)};
   padding: ${(p) => p.theme.space(4)};
-  border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+  border-bottom: 1px solid ${(p) => p.theme.colors.border};
   h1 {
     margin: 0;
     font-size: 1.25rem;
@@ -35,6 +35,8 @@ const Header = styled.header`
   nav a[aria-current='page'] {
     color: ${(p) => p.theme.colors.text};
     text-decoration: underline;
+    text-decoration-color: ${(p) => p.theme.colors.accent};
+    text-decoration-thickness: 2px;
     text-underline-offset: 6px;
   }
 `

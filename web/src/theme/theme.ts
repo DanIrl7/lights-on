@@ -1,14 +1,26 @@
 export const theme = {
   colors: {
-    bg: '#0f172a',
-    surface: '#1e293b',
-    text: '#f1f5f9',
-    muted: '#94a3b8',
-    powerOn: '#22c55e',
-    outage: '#475569',
-    conflict: '#ef4444',
-    warning: '#f59e0b',
-    focus: '#38bdf8',
+    /** Deep warm charcoal: the darkness the light stands out against. */
+    bg: '#100d0b',
+    /** Cards: dark brown-charcoal. */
+    surface: '#1e1814',
+    /** Subtle warm edges of cards and rows. */
+    border: '#3d3027',
+    /** Edges of inputs and buttons: dim, but visible enough to find them (3:1). */
+    control: '#7d6b5c',
+    text: '#f6efe7',
+    muted: '#ab9d8f',
+    /** Amber: main buttons and confirmations. Used sparingly, so it stands out. */
+    accent: '#f59e0b',
+    /** Burnt orange: the deep end of amber gradients. */
+    accentDeep: '#ea580c',
+    /** Golden, like a lit bulb: having power, and things that are done. */
+    powerOn: '#fcd34d',
+    outage: '#5a4b40',
+    conflict: '#f87171',
+    /** Too much running at once. Rose, so it doesn't read as the amber of the buttons. */
+    warning: '#fb7185',
+    focus: '#fcd34d',
     task: '#a78bfa',
   },
   space: (n: number) => `${n * 4}px`,
