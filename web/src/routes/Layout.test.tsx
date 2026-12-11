@@ -60,7 +60,7 @@ describe('feedback while the app works', () => {
     renderApp()
     const user = userEvent.setup()
 
-    await user.type(await screen.findByLabelText('Name'), 'Kabulonga')
+    await user.type(await screen.findByLabelText('Area name'), 'Kabulonga')
     await user.click(screen.getByRole('button', { name: 'Add area' }))
 
     expect(await screen.findByText('Saving…')).toBeInTheDocument()

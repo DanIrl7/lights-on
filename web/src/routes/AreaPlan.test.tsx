@@ -33,15 +33,17 @@ describe('day plan route', () => {
 
     expect(await screen.findByRole('heading', { name: 'Monday, 14 December 2026' })).toBeInTheDocument()
     expect(getPlan).toHaveBeenCalledWith(1, '2026-12-14')
-    expect(screen.getByText(/Power on 05:00–09:00, 17:00–21:00\./)).toBeInTheDocument()
-    expect(screen.getByText('Over the 1.5 kW inverter limit 06:15–07:00.')).toBeInTheDocument()
+    expect(screen.getByText(/Power on 05:00–09:00 and 17:00–21:00\./)).toBeInTheDocument()
+    expect(
+      screen.getByText('Too much running at once 06:15–07:00: more than the 1.5 kW your inverter can run.'),
+    ).toBeInTheDocument()
 
     const rows = within(screen.getByRole('table', { name: 'Tasks' }))
       .getAllByRole('row')
       .slice(1)
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Borehole pumpFill the tank06:00–07:00750 WIn a power windowDelete',
-      'Iron06:15–09:151.2 kW15 min in an outageDelete',
+      'Borehole pumpFill the tank06:00–07:00750 WWith powerRemove',
+      'Iron06:15–09:151.2 kW15 min without powerRemove',
     ])
   })
 
@@ -70,7 +72,7 @@ describe('day plan route', () => {
     renderPlan('/areas/1/plan?date=2026-12-14')
 
     expect(await screen.findByText('No tasks planned for this day.')).toBeInTheDocument()
-    expect(screen.queryByText(/kW inverter limit/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Too much running at once/)).not.toBeInTheDocument()
   })
 
   it('adds a task, starting from the appliance’s usual run time', async () => {
@@ -80,7 +82,7 @@ describe('day plan route', () => {
 
     expect(within(form).getByLabelText('Start')).toHaveValue('05:00')
     await user.selectOptions(within(form).getByLabelText('Appliance'), 'Iron (1.2 kW)')
-    expect(within(form).getByLabelText('Minutes')).toHaveValue(45)
+    expect(within(form).getByLabelText('How long (minutes)')).toHaveValue(45)
     await user.clear(within(form).getByLabelText('Start'))
     await user.type(within(form).getByLabelText('Start'), '17:30')
     await user.type(within(form).getByLabelText(/Note/), ' Work shirts ')
@@ -112,7 +114,9 @@ describe('day plan route', () => {
     await user.type(within(form).getByLabelText('Start'), '23:30')
     await user.click(within(form).getByRole('button', { name: 'Add task' }))
     await vi.waitFor(() =>
-      expect(within(form).getByLabelText('Minutes')).toHaveAccessibleDescription('The task must end by midnight.'),
+      expect(within(form).getByLabelText('How long (minutes)')).toHaveAccessibleDescription(
+        'The task has to finish by midnight.',
+      ),
     )
     expect(createTask).not.toHaveBeenCalled()
   })
@@ -135,7 +139,7 @@ describe('day plan route', () => {
     vi.mocked(createTask).mockResolvedValue(mondayPlan.tasks[0])
     const user = renderPlan('/areas/1/plan?date=2026-12-14')
 
-    await user.click(await screen.findByRole('button', { name: 'Delete Borehole pump at 06:00' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove Borehole pump at 06:00' }))
 
     expect(await screen.findByText('Removed Borehole pump (06:00–07:00).')).toBeInTheDocument()
     expect(deleteTask).toHaveBeenCalledWith(7)
@@ -157,7 +161,7 @@ describe('day plan route', () => {
     const user = renderPlan('/areas/1/plan?date=2026-12-14')
     const table = await screen.findByRole('table', { name: 'Tasks' })
 
-    await user.click(within(table).getByRole('button', { name: 'Delete Borehole pump at 06:00' }))
+    await user.click(within(table).getByRole('button', { name: 'Remove Borehole pump at 06:00' }))
 
     expect(await screen.findByText('Borehole pump couldn’t be removed. Please try again.')).toBeInTheDocument()
     expect(await within(table).findByRole('rowheader', { name: /Borehole pump/ })).toBeInTheDocument()

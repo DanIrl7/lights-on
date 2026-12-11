@@ -20,7 +20,7 @@ describe('RingClock', () => {
 
     expect(screen.getByRole('group', { name: '24-hour clock: 8 h of power, 2 tasks' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Key' })).toHaveTextContent(
-      'Power onOutageTaskTask in an outageOver the inverter limit',
+      'Power onPower offTaskTask without powerToo much at once',
     )
   })
 

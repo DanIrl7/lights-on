@@ -25,7 +25,10 @@ const TaskForm = z
     minutes: z.coerce.number().pipe(steps('minutes as a number').min(15, 'At least 15 minutes.')),
     note: z.string().trim().max(200, 'Use at most 200 characters.'),
   })
-  .refine((task) => task.start + task.minutes <= 1440, { error: 'The task must end by midnight.', path: ['minutes'] })
+  .refine((task) => task.start + task.minutes <= 1440, {
+    error: 'The task has to finish by midnight.',
+    path: ['minutes'],
+  })
 
 /** Sent with a delete, so the message can name the task and Undo can add it back. */
 export const restoreFields = (task: Task) => ({
@@ -70,7 +73,7 @@ export async function planAction({ request, params }: ActionFunctionArgs): Promi
       // Save what the ring shows first, so the slot is found for the task's current length.
       await moveTask(id, placement)
       const start = await suggestSlot(id)
-      if (start === null) return { errors: { form: ['No power window on this day is long enough.'] } }
+      if (start === null) return { errors: { form: ['There’s no time with power long enough for it on this day.'] } }
       return { ok: true, suggested: await moveTask(id, { start, minutes: placement.minutes }) }
     }
     const parsed = TaskForm.safeParse(Object.fromEntries(form))
@@ -84,7 +87,10 @@ export async function planAction({ request, params }: ActionFunctionArgs): Promi
     if (intent === 'move' || intent === 'suggest') {
       // A failed move rolls back on the ring and is announced there, instead of replacing the page.
       return {
-        errors: error instanceof ApiError && error.status === 422 ? error.fields : { form: ['It couldn’t be saved.'] },
+        errors:
+          error instanceof ApiError && error.status === 422
+            ? error.fields
+            : { form: ['The change couldn’t be saved. Please try again.'] },
       }
     }
     return { errors: apiFieldErrors(error) }

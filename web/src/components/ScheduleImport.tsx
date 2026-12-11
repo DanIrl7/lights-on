@@ -58,12 +58,12 @@ export function ScheduleImport({ onUse }: { onUse: (windows: PowerWindow[]) => v
 
   return (
     <Details>
-      <summary>Paste a schedule</summary>
+      <summary>Paste a schedule from a message or website</summary>
       <div className="body">
         <label htmlFor={id}>Schedule text</label>
         <p className="hint" id={`${id}-hint`}>
-          One line per day or group of days, for example “Mon–Fri 05:00–09:00, 17:00–21:00” or “Sat 22:00–02:00”. A
-          window past midnight continues on the next day.
+          One line per day or group of days, for example “Mon–Fri 05:00–09:00, 17:00–21:00” or “Sat 22:00–02:00”. A time
+          that runs past midnight carries on into the next day.
         </p>
         <textarea
           id={id}
@@ -91,7 +91,7 @@ export function ScheduleImport({ onUse }: { onUse: (windows: PowerWindow[]) => v
                 </ul>
               )}
               {result.windows.length === 0 ? (
-                <p>No power windows found.</p>
+                <p>No power times found in that text.</p>
               ) : (
                 <>
                   <dl aria-label="Preview of the imported week">

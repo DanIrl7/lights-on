@@ -42,7 +42,7 @@ describe('ring clock dragging', () => {
     fireEvent.pointerDown(arc, at(390))
     fireEvent.pointerMove(arc, at(420))
     fireEvent.pointerMove(arc, at(450))
-    expect(slider).toHaveAttribute('aria-valuetext', '07:00 to 08:00, in a power window')
+    expect(slider).toHaveAttribute('aria-valuetext', '07:00 to 08:00, with power')
     expect(moveTask).not.toHaveBeenCalled()
     fireEvent.pointerUp(arc, at(450))
 
@@ -54,7 +54,7 @@ describe('ring clock dragging', () => {
 
     fireEvent.pointerDown(handle, at(420))
     fireEvent.pointerMove(handle, at(600))
-    expect(slider).toHaveAttribute('aria-valuetext', '06:00 to 10:00, 60 min in an outage')
+    expect(slider).toHaveAttribute('aria-valuetext', '06:00 to 10:00, 60 min without power')
     fireEvent.pointerUp(handle, at(600))
 
     await vi.waitFor(() => expect(moveTask).toHaveBeenCalledWith(7, { start: 360, minutes: 240 }))
@@ -68,7 +68,7 @@ describe('ring clock dragging', () => {
     expect(moveTask).not.toHaveBeenCalled()
     fireEvent.pointerDown(arc, at(390))
     for (const minutes of [240, 60, 1380, 1200]) fireEvent.pointerMove(arc, at(minutes))
-    expect(slider).toHaveAttribute('aria-valuetext', '00:00 to 01:00, in an outage')
+    expect(slider).toHaveAttribute('aria-valuetext', '00:00 to 01:00, without power')
     fireEvent.pointerUp(arc, at(1200))
 
     await vi.waitFor(() => expect(moveTask).toHaveBeenCalledWith(7, { start: 0, minutes: 60 }))

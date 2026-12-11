@@ -30,7 +30,7 @@ describe('home route', () => {
 
     expect(await screen.findByRole('link', { name: 'Roma, Lusaka' })).toHaveAttribute('href', '/areas/1/plan')
     expect(screen.getByText('3 kW inverter')).toBeInTheDocument()
-    expect(screen.getByText('No inverter limit')).toBeInTheDocument()
+    expect(screen.getByText('No inverter')).toBeInTheDocument()
   })
 
   it('says when there are no areas yet', async () => {
@@ -54,13 +54,13 @@ describe('adding an area', () => {
   it('checks the form before calling the API', async () => {
     const user = userEvent.setup()
     renderAt('/')
-    await user.type(await screen.findByLabelText(/Inverter limit/), 'lots')
+    await user.type(await screen.findByLabelText(/Inverter size/), 'lots')
     await user.click(screen.getByRole('button', { name: 'Add area' }))
 
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText(/Inverter limit/)).toHaveAccessibleDescription(
-      'Optional. Leave it empty if you have no inverter. Enter watts as a number.',
+    expect(screen.getByLabelText('Area name')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/Inverter size/)).toHaveAccessibleDescription(
+      'Optional. The most your inverter or solar system can run at once, such as 3000. Leave it empty if you don’t have one. Enter a number of watts, like 3000.',
     )
     expect(createArea).not.toHaveBeenCalled()
   })
@@ -70,8 +70,8 @@ describe('adding an area', () => {
     vi.mocked(getArea).mockResolvedValue({ ...roma, id: 7, name: 'Kabulonga', windows: [] })
     const user = userEvent.setup()
     renderAt('/')
-    await user.type(await screen.findByLabelText('Name'), '  Kabulonga ')
-    await user.type(screen.getByLabelText(/Inverter limit/), '5000')
+    await user.type(await screen.findByLabelText('Area name'), '  Kabulonga ')
+    await user.type(screen.getByLabelText(/Inverter size/), '5000')
     await user.click(screen.getByRole('button', { name: 'Add area' }))
 
     expect(await screen.findByRole('heading', { name: 'Kabulonga' })).toBeInTheDocument()
@@ -86,7 +86,7 @@ describe('adding an area', () => {
     )
     const user = userEvent.setup()
     renderAt('/')
-    await user.type(await screen.findByLabelText('Name'), 'Roma')
+    await user.type(await screen.findByLabelText('Area name'), 'Roma')
     await user.click(screen.getByRole('button', { name: 'Add area' }))
 
     expect(await screen.findByText('This value is too long.')).toBeInTheDocument()

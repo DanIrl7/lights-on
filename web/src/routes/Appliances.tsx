@@ -58,7 +58,7 @@ function ApplianceEditor({ appliance }: { appliance?: Appliance }) {
         <input type="hidden" name="id" value={appliance?.id ?? ''} />
         <Field label="Name" name="name" defaultValue={appliance?.name} required errors={errors?.name} />
         <Field
-          label="Power (W)"
+          label="Power use (watts)"
           name="watts"
           inputMode="numeric"
           defaultValue={appliance?.watts}
@@ -66,7 +66,7 @@ function ApplianceEditor({ appliance }: { appliance?: Appliance }) {
           errors={errors?.watts}
         />
         <Field
-          label="Usual run (min)"
+          label="Runs for (minutes)"
           name="defaultMinutes"
           type="number"
           min={15}
@@ -87,12 +87,12 @@ function ApplianceEditor({ appliance }: { appliance?: Appliance }) {
                 Save
               </button>
               <button type="submit" name="intent" value="delete" disabled={busy} className="delete">
-                Delete
+                Remove
               </button>
             </>
           ) : (
             <button type="submit" name="intent" value="create" disabled={busy}>
-              {busy ? 'Adding…' : 'Add'}
+              {busy ? 'Adding…' : 'Add appliance'}
             </button>
           )}
         </div>
@@ -109,8 +109,9 @@ export function Appliances() {
       <title>Appliances · Lights On</title>
       <h2 id="appliances-title">Appliances</h2>
       <p>
-        What you run at home, how much power it draws and how long a typical run takes. Essential appliances get first
-        pick when a time slot is suggested.
+        The things you plug in at home. For each one, add how much power it uses (in watts, usually on its label) and
+        how long you normally run it. Tick Essential for anything you can’t do without: it gets first pick of the times
+        with power.
       </p>
       {appliances.length === 0 ? (
         <p>No appliances yet.</p>

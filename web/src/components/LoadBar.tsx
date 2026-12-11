@@ -59,16 +59,18 @@ export function LoadBar({ plan, at }: { plan: Plan; at: number | null }) {
   const share = (watts: number) => `${(watts / scale) * 100}%`
 
   return (
-    <Wrap aria-label="Load">
+    <Wrap aria-label="Power use">
       <p>
         {at === null && !busiest?.watts ? (
-          <strong>No load planned.</strong>
+          <strong>Nothing planned to run.</strong>
         ) : (
-          <strong>{at === null ? `Busiest, ${formatMinutes(time)}` : `At ${formatMinutes(time)}`}:</strong>
-        )}{' '}
-        {formatWatts(total)}
-        {limit !== null && ` of the ${formatWatts(limit)} limit`}
-        {over && <span className="over"> (over)</span>}
+          <>
+            <strong>{at === null ? `Busiest time, ${formatMinutes(time)}` : `At ${formatMinutes(time)}`}:</strong> using{' '}
+            {formatWatts(total)}.
+          </>
+        )}
+        {limit !== null && ` Your inverter can run ${formatWatts(limit)}`}
+        {limit !== null && (over ? <span className="over">, so that’s too much.</span> : '.')}
       </p>
       <div className={over ? 'bar over' : 'bar'} aria-hidden="true">
         {running.map((task) => (
@@ -76,7 +78,7 @@ export function LoadBar({ plan, at }: { plan: Plan; at: number | null }) {
         ))}
         {limit !== null && <i className="limit" style={{ left: share(limit) }} />}
       </div>
-      <ul aria-label="Running">
+      <ul aria-label="Running then">
         {running.length === 0 ? (
           <li>Nothing running.</li>
         ) : (
