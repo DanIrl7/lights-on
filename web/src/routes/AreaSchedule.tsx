@@ -111,12 +111,12 @@ function ScheduleEditor({
       <ScheduleImport
         onUse={(windows) => {
           setRows(toRows(windows))
-          setNotice('Schedule replaced from the pasted text. Check it, then save to keep it.')
+          setNotice('The times below now come from your pasted schedule. Check them, then save to keep them.')
         }}
       />
       <Table>
         <caption>
-          When the power is on, by weekday. A window ending at midnight (00:00, or 12:00 AM) runs to the end of the day.
+          When you have power on each day of the week. To have power until midnight, end at 00:00 (12:00 AM).
         </caption>
         <thead>
           <tr>
@@ -142,7 +142,7 @@ function ScheduleEditor({
                   ) : (
                     <ul>
                       {dayRows.map(({ row, index }, n) => {
-                        const label = `${dayNames[day]} window ${n + 1}`
+                        const label = `${dayNames[day]} power time ${n + 1}`
                         const error = [
                           ...(errors[`windows[${index}]`] ?? []),
                           ...(errors[`windows[${index}].start`] ?? []),
@@ -190,12 +190,12 @@ function ScheduleEditor({
                   )}
                   <button
                     type="button"
-                    aria-label={`Add a window on ${dayNames[day]}`}
+                    aria-label={`Add a power time on ${dayNames[day]}`}
                     onClick={() =>
                       setRows((current) => [...current, { key: nextKey++, weekday: day, start: '06:00', end: '10:00' }])
                     }
                   >
-                    Add window
+                    Add a time
                   </button>
                 </td>
                 <td>{formatHours(minutes)}</td>
@@ -208,7 +208,7 @@ function ScheduleEditor({
         <button type="submit" onClick={save} disabled={saving}>
           {saving ? 'Saving…' : 'Save schedule'}
         </button>
-        <p role="status">{notice || (fetcher.state === 'idle' && fetcher.data?.ok ? 'Saved.' : '')}</p>
+        <p role="status">{notice || (fetcher.state === 'idle' && fetcher.data?.ok ? 'Schedule saved.' : '')}</p>
       </Actions>
     </>
   )
@@ -225,9 +225,7 @@ export function AreaSchedule() {
       <title>{`${area.name} weekly schedule · Lights On`}</title>
       <h2 id="area-title">{area.name}</h2>
       <p>
-        {area.inverterLimitWatts === null
-          ? 'No inverter limit set.'
-          : `Inverter limit: ${formatWatts(area.inverterLimitWatts)}.`}
+        {area.inverterLimitWatts === null ? 'No inverter.' : `Inverter size: ${formatWatts(area.inverterLimitWatts)}.`}
       </p>
       {/* After a save the loader returns the stored, sorted schedule; start the editor over from it. */}
       <ScheduleEditor key={JSON.stringify(area.windows)} area={area} fetcher={fetcher} />

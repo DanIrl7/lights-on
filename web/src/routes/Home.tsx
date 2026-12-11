@@ -49,7 +49,7 @@ export function Home() {
     <section aria-labelledby="areas-title">
       <title>Your areas · Lights On</title>
       <h2 id="areas-title">Your areas</h2>
-      <p>Pick the area whose load-shedding schedule you follow.</p>
+      <p>Choose your area to see when you’ll have power, and plan your day around it.</p>
       {areas.length === 0 ? (
         <p>No areas yet.</p>
       ) : (
@@ -58,9 +58,7 @@ export function Home() {
             <li key={area.id}>
               <Link to={`/areas/${area.id}/plan`}>{area.name}</Link>
               <Muted>
-                {area.inverterLimitWatts === null
-                  ? 'No inverter limit'
-                  : `${formatWatts(area.inverterLimitWatts)} inverter`}
+                {area.inverterLimitWatts === null ? 'No inverter' : `${formatWatts(area.inverterLimitWatts)} inverter`}
               </Muted>
             </li>
           ))}
@@ -68,12 +66,18 @@ export function Home() {
       )}
       <AddForm method="post" noValidate aria-labelledby="add-area-title">
         <h3 id="add-area-title">Add an area</h3>
-        <Field label="Name" name="name" placeholder="e.g. Kabulonga, Group B" required errors={errors?.name} />
         <Field
-          label="Inverter limit (watts)"
+          label="Area name"
+          name="name"
+          placeholder="For example, Kabulonga or Group B"
+          required
+          errors={errors?.name}
+        />
+        <Field
+          label="Inverter size (watts)"
           name="inverterLimitWatts"
           inputMode="numeric"
-          hint="Optional. Leave it empty if you have no inverter."
+          hint="Optional. The most your inverter or solar system can run at once, such as 3000. Leave it empty if you don’t have one."
           errors={errors?.inverterLimitWatts}
         />
         <button type="submit" disabled={adding}>

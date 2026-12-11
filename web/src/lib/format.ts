@@ -22,9 +22,9 @@ export function formatHours(minutes: number): string {
 
 /** How a task sits against the power, as words, so the conflict colours never carry it alone. */
 export function statusText(status: ConflictStatus, outageMinutes: number): string {
-  if (status === 'ok') return 'in a power window'
-  if (status === 'outage') return 'in an outage'
-  return `${outageMinutes} min in an outage`
+  if (status === 'ok') return 'with power'
+  if (status === 'outage') return 'without power'
+  return `${outageMinutes} min without power`
 }
 
 export const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

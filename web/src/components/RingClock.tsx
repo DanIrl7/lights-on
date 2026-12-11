@@ -234,7 +234,9 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
     handled.current = result
     setDraft(null)
     if (result.errors) {
-      announce(`${name}: ${Object.values(result.errors).flat().join(' ')} It’s at ${between(task, ' to ')}.`)
+      announce(
+        `${name} couldn’t be moved. ${Object.values(result.errors).flat().join(' ')} It stays at ${between(task, ' to ')}.`,
+      )
     } else if (result.suggested) {
       const { suggested } = result
       announce(
@@ -255,7 +257,7 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
     else if (e.key === 'Home' || e.key === 'End') next = moveBy(shown, e.key === 'End' ? DAY : -DAY)
     else if (e.key.toLowerCase() === 's') {
       e.preventDefault()
-      announce(`Looking for a slot for ${name}…`)
+      announce(`Finding a time with power for ${name}…`)
       send('suggest', shown)
       return
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -389,8 +391,9 @@ export function RingClock({ plan }: { plan: Plan }) {
       </Svg>
       <LoadBar plan={plan} at={probe} />
       <Help id={helpId}>
-        Tab to a task, then: <kbd>←</kbd> <kbd>→</kbd> move it 15 minutes, <kbd>Shift</kbd> + arrows change its length,{' '}
-        <kbd>S</kbd> finds a slot with power, <kbd>Delete</kbd> removes it.
+        Drag a task around the clock to move it, or drag the dot at its end to change how long it runs. With a keyboard,
+        Tab to a task, then <kbd>←</kbd> <kbd>→</kbd> move it, <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> change its
+        length, <kbd>S</kbd> finds a time with power and <kbd>Delete</kbd> removes it.
       </Help>
       <p role="status" className="visually-hidden">
         {message}
@@ -402,7 +405,7 @@ export function RingClock({ plan }: { plan: Plan }) {
         </li>
         <li>
           <span style={{ background: colors.outage }} />
-          Outage
+          Power off
         </li>
         <li>
           <span style={{ background: colors.task }} />
@@ -410,11 +413,11 @@ export function RingClock({ plan }: { plan: Plan }) {
         </li>
         <li>
           <span style={{ background: colors.conflict }} />
-          Task in an outage
+          Task without power
         </li>
         <li>
           <span style={{ background: colors.warning }} />
-          Over the inverter limit
+          Too much at once
         </li>
       </Legend>
     </figure>

@@ -44,24 +44,26 @@ describe('area schedule route', () => {
 
     expect(await screen.findByRole('heading', { name: 'Roma, Lusaka' })).toBeInTheDocument()
     const monday = screen.getByRole('row', { name: /Monday/ })
-    expect(within(monday).getByLabelText('Monday window 1 starts')).toHaveValue('05:00')
-    expect(within(monday).getByLabelText('Monday window 2 ends')).toHaveValue('21:00')
+    expect(within(monday).getByLabelText('Monday power time 1 starts')).toHaveValue('05:00')
+    expect(within(monday).getByLabelText('Monday power time 2 ends')).toHaveValue('21:00')
     expect(within(monday).getByText('8 h')).toBeInTheDocument()
     // The end of the day shows as 00:00.
-    expect(screen.getByLabelText('Tuesday window 1 ends')).toHaveValue('00:00')
+    expect(screen.getByLabelText('Tuesday power time 1 ends')).toHaveValue('00:00')
     expect(within(screen.getByRole('row', { name: /Tuesday/ })).getByText('15 h')).toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /Sunday/ })).getByText('No power')).toBeInTheDocument()
   })
 
   it('saves the whole week, with added and removed windows', async () => {
     const user = renderSchedule()
-    await user.click(await screen.findByRole('button', { name: 'Remove Monday window 2' }))
-    await user.click(screen.getByRole('button', { name: 'Add a window on Sunday' }))
-    await user.clear(screen.getByLabelText('Sunday window 1 ends'))
-    await user.type(screen.getByLabelText('Sunday window 1 ends'), '12:30')
+    await user.click(await screen.findByRole('button', { name: 'Remove Monday power time 2' }))
+    await user.click(screen.getByRole('button', { name: 'Add a power time on Sunday' }))
+    await user.clear(screen.getByLabelText('Sunday power time 1 ends'))
+    await user.type(screen.getByLabelText('Sunday power time 1 ends'), '12:30')
     await user.click(screen.getByRole('button', { name: 'Save schedule' }))
 
-    await vi.waitFor(() => expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Saved.'))
+    await vi.waitFor(() =>
+      expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Schedule saved.'),
+    )
     expect(replaceWindows).toHaveBeenCalledWith(1, [
       { weekday: 'mon', start: 300, end: 540 },
       { weekday: 'tue', start: 540, end: 1440 },
@@ -77,16 +79,16 @@ describe('area schedule route', () => {
     const user = renderSchedule()
     await user.click(await screen.findByRole('button', { name: 'Save schedule' }))
 
-    const second = await screen.findByLabelText('Monday window 2 starts')
+    const second = await screen.findByLabelText('Monday power time 2 starts')
     await vi.waitFor(() => expect(second).toHaveAccessibleDescription('Overlaps another window on the same day.'))
     expect(second).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText('Monday window 1 starts')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Monday power time 1 starts')).not.toHaveAttribute('aria-invalid')
     expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('')
   })
 
   it('imports a pasted schedule after a preview, then saves it', async () => {
     const user = renderSchedule()
-    await user.click(await screen.findByText('Paste a schedule'))
+    await user.click(await screen.findByText('Paste a schedule from a message or website'))
     await user.type(
       screen.getByLabelText('Schedule text'),
       'Mon-Fri 05:00-09:00{Enter}Sun 22:00-02:00{Enter}Power at 6',
@@ -101,13 +103,17 @@ describe('area schedule route', () => {
     ).toHaveTextContent('Line 3, “Power at 6”')
 
     await user.click(screen.getByRole('button', { name: 'Replace the schedule with this' }))
-    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Check it, then save to keep it.')
-    expect(screen.getByLabelText('Monday window 1 ends')).toHaveValue('02:00')
-    expect(screen.getByLabelText('Sunday window 1 starts')).toHaveValue('22:00')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent(
+      'Check them, then save to keep them.',
+    )
+    expect(screen.getByLabelText('Monday power time 1 ends')).toHaveValue('02:00')
+    expect(screen.getByLabelText('Sunday power time 1 starts')).toHaveValue('22:00')
     expect(replaceWindows).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Save schedule' }))
-    await vi.waitFor(() => expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Saved.'))
+    await vi.waitFor(() =>
+      expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Schedule saved.'),
+    )
     expect(vi.mocked(replaceWindows).mock.calls[0][1]).toHaveLength(7)
   })
 

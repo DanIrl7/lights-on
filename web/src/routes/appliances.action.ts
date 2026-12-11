@@ -9,10 +9,10 @@ import { showToast } from '../lib/toast'
 const ApplianceForm = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(100, 'Use at most 100 characters.'),
   watts: z.coerce
-    .number({ error: 'Enter watts as a number.' })
-    .int('Use whole watts.')
+    .number({ error: 'Enter a number of watts, like 1200.' })
+    .int('Use a whole number.')
     .min(1, 'Must be more than 0.')
-    .max(50_000, 'At most 50,000 W.'),
+    .max(50_000, 'Use 50,000 or less.'),
   defaultMinutes: z.coerce
     .number({ error: 'Enter minutes as a number.' })
     .int('Use whole minutes.')
@@ -58,7 +58,7 @@ export async function appliancesAction({ request }: ActionFunctionArgs): Promise
     return { ok: true }
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
-      return { errors: { form: ['It still has planned tasks, so it can’t be deleted yet.'] } }
+      return { errors: { form: ['It’s still in your plans. Remove those tasks first, then try again.'] } }
     }
     return { errors: apiFieldErrors(error) }
   }

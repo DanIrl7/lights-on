@@ -57,7 +57,7 @@ describe('parseSchedule', () => {
     expect(result.problems.map((p) => [p.line, p.message])).toEqual([
       [3, 'Start the line with a day, like “Mon”, “Mon–Fri” or “weekdays”.'],
       [4, 'Start the line with a day, like “Mon”, “Mon–Fri” or “weekdays”.'],
-      [5, 'Write each window as a range, like 06:00–10:00.'],
+      [5, 'Write each time as a range, like 06:00–10:00.'],
       [6, '“25:00-26:00” isn’t a valid time range.'],
       [7, '“08:00-08:00” is empty.'],
     ])

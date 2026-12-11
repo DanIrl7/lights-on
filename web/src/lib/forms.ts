@@ -18,5 +18,9 @@ export const optionalWatts = z
   .trim()
   .transform((value) => (value === '' ? null : Number(value)))
   .pipe(
-    z.number({ error: 'Enter watts as a number.' }).int('Use whole watts.').positive('Must be more than 0.').nullable(),
+    z
+      .number({ error: 'Enter a number of watts, like 3000.' })
+      .int('Use a whole number.')
+      .positive('Must be more than 0.')
+      .nullable(),
   )

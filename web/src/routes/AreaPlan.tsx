@@ -10,7 +10,9 @@ import type { Appliance, Plan, Span, Task } from '../schemas/api'
 import { restoreFields, type planAction } from './plan.action'
 import type { planLoader } from './plan.loader'
 
-const spans = (list: Span[]) => list.map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`).join(', ')
+const and = new Intl.ListFormat('en-GB', { type: 'conjunction' })
+/** "05:00–09:00 and 17:00–21:00" */
+const spans = (list: Span[]) => and.format(list.map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`))
 
 const DayNav = styled.nav`
   display: flex;
@@ -164,7 +166,7 @@ function AddTask({ plan, appliances }: { plan: Plan; appliances: Appliance[] }) 
           errors={errors?.start}
         />
         <Field
-          label="Minutes"
+          label="How long (minutes)"
           name="minutes"
           type="number"
           min={15}
@@ -198,9 +200,9 @@ function DeleteTask({ task }: { task: Task }) {
         value="delete"
         className="delete"
         disabled={fetcher.state !== 'idle'}
-        aria-label={`Delete ${task.appliance.name} at ${formatMinutes(task.start)}`}
+        aria-label={`Remove ${task.appliance.name} at ${formatMinutes(task.start)}`}
       >
-        Delete
+        Remove
       </button>
     </fetcher.Form>
   )
@@ -235,11 +237,12 @@ export function AreaPlan() {
       <h3>{formatDate(date)}</h3>
       <p>
         {plan.powerOn.length === 0 ? 'No power all day.' : `Power on ${spans(plan.powerOn)}.`}{' '}
-        <Link to={`/areas/${area.id}/schedule`}>Edit the weekly schedule</Link>
+        <Link to={`/areas/${area.id}/schedule`}>Change the power times</Link>
       </p>
       {area.inverterLimitWatts !== null && plan.overLimit.length > 0 && (
         <Warning>
-          Over the {formatWatts(area.inverterLimitWatts)} inverter limit {spans(plan.overLimit)}.
+          Too much running at once {spans(plan.overLimit)}: more than the {formatWatts(area.inverterLimitWatts)} your
+          inverter can run.
         </Warning>
       )}
 
@@ -255,7 +258,7 @@ export function AreaPlan() {
                 <tr>
                   <th scope="col">Task</th>
                   <th scope="col">Time</th>
-                  <th scope="col">Draw</th>
+                  <th scope="col">Uses</th>
                   <th scope="col">Power</th>
                   <th scope="col">
                     <span className="visually-hidden">Actions</span>

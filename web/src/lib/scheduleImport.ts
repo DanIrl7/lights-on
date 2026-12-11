@@ -94,7 +94,7 @@ export function parseSchedule(text: string): ImportResult {
     const days = parseDays(line.slice(0, firstTime))
     if (!days) return problem('Start the line with a day, like “Mon”, “Mon–Fri” or “weekdays”.')
     const ranges = [...line.slice(firstTime).matchAll(RANGE)]
-    if (ranges.length === 0) return problem('Write each window as a range, like 06:00–10:00.')
+    if (ranges.length === 0) return problem('Write each time as a range, like 06:00–10:00.')
 
     const found: PowerWindow[] = []
     for (const [match, from, to] of ranges) {
