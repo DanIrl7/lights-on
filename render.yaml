@@ -4,6 +4,7 @@ services:
     name: lights-on-api
     runtime: docker
     plan: free
+    region: frankfurt
     rootDir: api
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
