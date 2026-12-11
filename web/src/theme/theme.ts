@@ -16,6 +16,8 @@ export const theme = {
   font: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   breakpoints: {
     md: '@media (min-width: 768px)',
+    /** Below md: phones, where tables turn into stacked cards. */
+    phone: '@media (max-width: 767px)',
     lg: '@media (min-width: 1024px)',
   },
 } as const

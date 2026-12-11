@@ -462,15 +462,21 @@ function TaskArc(props: TaskArcProps) {
  * The day as a 24-hour ring: midnight at the top, power windows around the outside, tasks inside. Each task is a
  * slider that the keyboard can move; the task table next to it carries the same information as text.
  */
-export function RingClock({ plan }: { plan: Plan }) {
+type RingClockProps = {
+  plan: Plan
+  /** The task whose buttons are open under the clock. */
+  selectedId: number | null
+  onSelect: (id: number | null) => void
+}
+
+export function RingClock({ plan, selectedId, onSelect }: RingClockProps) {
   const { colors } = useTheme()
   const svgRef = useRef<SVGSVGElement>(null)
   const helpId = useId()
   const [message, setMessage] = useState('')
   // The time the load bar shows: under the pointer, or where the focused task starts.
   const [probe, setProbe] = useState<number | null>(null)
-  // The task whose buttons are showing under the clock, and the spot they go in.
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  // Where the selected task's buttons go.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
 
   // Creation order, not time order: a task moved past another must not move in the DOM, or it would lose focus.
@@ -517,7 +523,7 @@ export function RingClock({ plan }: { plan: Plan }) {
               helpId={helpId}
               announce={setMessage}
               onDelete={() => {
-                setSelectedId(null)
+                onSelect(null)
                 svgRef.current?.focus()
               }}
               onProbe={setProbe}
@@ -525,10 +531,10 @@ export function RingClock({ plan }: { plan: Plan }) {
               panel={panel}
               onSelect={() => {
                 if (selectedId === task.id) return
-                setSelectedId(task.id)
+                onSelect(task.id)
                 setMessage('')
               }}
-              onClose={() => setSelectedId(null)}
+              onClose={() => onSelect(null)}
               message={selectedId === task.id ? message : ''}
             />
           )

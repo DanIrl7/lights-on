@@ -1,5 +1,5 @@
 import styled from '@emotion/styled'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Form, Link, useFetcher, useFetchers, useLoaderData } from 'react-router'
 import { Field } from '../components/Field'
 import { RingClock } from '../components/RingClock'
@@ -16,21 +16,36 @@ const and = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 /** "05:00–09:00 and 17:00–21:00" */
 const spans = (list: Span[]) => and.format(list.map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`))
 
+// Previous and next on one line with the date picker under them on phones; all three in a row on wider screens.
 const DayNav = styled.nav`
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-areas: 'prev next' 'form form';
   align-items: center;
-  gap: ${(p) => p.theme.space(4)};
+  gap: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
+  > a:first-of-type {
+    grid-area: prev;
+  }
+  > a:last-of-type {
+    grid-area: next;
+    justify-self: end;
+  }
   form {
+    grid-area: form;
     display: flex;
     align-items: center;
     gap: ${(p) => p.theme.space(2)};
+  }
+  ${(p) => p.theme.breakpoints.md} {
+    grid-template-areas: 'prev form next';
+    justify-content: start;
   }
 `
 
 // The ring and the task list side by side on wide screens, the ring on top otherwise.
 const PlanGrid = styled.div`
   display: grid;
+  /* Lets the clock and table shrink to a phone's width instead of the table's widest row. */
+  grid-template-columns: minmax(0, 1fr);
   gap: ${(p) => p.theme.space(6)};
   align-items: start;
   ${(p) => p.theme.breakpoints.lg} {
@@ -53,8 +68,12 @@ const Table = styled.table`
   th,
   td {
     text-align: left;
-    padding: ${(p) => p.theme.space(2)} ${(p) => p.theme.space(3)};
+    padding: ${(p) => p.theme.space(2)};
     border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+  }
+  /* Only the task's name wraps; times, power and status stay on one line. */
+  td {
+    white-space: nowrap;
   }
   .note {
     display: block;
@@ -67,6 +86,51 @@ const Table = styled.table`
   .partial,
   .outage {
     color: ${(p) => p.theme.colors.conflict};
+  }
+  .actions {
+    display: flex;
+    gap: ${(p) => p.theme.space(2)};
+  }
+  /* On phones each task is a card: its name, then time, power use and status, then its buttons. */
+  ${(p) => p.theme.breakpoints.phone} {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      grid-template-areas: 'name name name' 'time uses power' 'actions actions actions';
+      gap: ${(p) => p.theme.space(1)} ${(p) => p.theme.space(3)};
+      padding: ${(p) => p.theme.space(3)} 0;
+      border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+    }
+    th,
+    td {
+      display: block;
+      padding: 0;
+      border: none;
+    }
+    tbody th {
+      grid-area: name;
+    }
+    td:nth-of-type(1) {
+      grid-area: time;
+    }
+    td:nth-of-type(2) {
+      grid-area: uses;
+    }
+    td:nth-of-type(3) {
+      grid-area: power;
+    }
+    td:nth-of-type(4) {
+      grid-area: actions;
+      margin-top: ${(p) => p.theme.space(2)};
+    }
   }
 `
 
@@ -257,6 +321,25 @@ export function AreaPlan() {
     .map((f) => Number(f.formData?.get('id')))
   const tasks = plan.tasks.filter((task) => !deleting.includes(task.id))
 
+  // The task whose buttons are open under the clock. Change in the list opens them too, and moves focus there.
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const focusPanel = useRef(false)
+  const focusPanelButton = () => {
+    const first = document.querySelector<HTMLElement>('section[aria-label^="Change "] button')
+    first?.closest('section')?.scrollIntoView({ block: 'nearest' })
+    first?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    if (!focusPanel.current) return
+    focusPanel.current = false
+    focusPanelButton()
+  }, [selectedId])
+  const change = (id: number) => {
+    if (id === selectedId) return focusPanelButton()
+    focusPanel.current = true
+    setSelectedId(id)
+  }
+
   return (
     <section aria-labelledby="plan-title">
       <p>
@@ -287,38 +370,58 @@ export function AreaPlan() {
       )}
 
       <PlanGrid>
-        <RingClock plan={{ ...plan, tasks }} />
+        <RingClock plan={{ ...plan, tasks }} selectedId={selectedId} onSelect={setSelectedId} />
         <div>
           {tasks.length === 0 ? (
             <p>Nothing planned for this day yet. Add a task below, then move it around the clock.</p>
           ) : (
-            <Table>
+            // The roles keep it a table for screen readers when phones show the rows as cards.
+            <Table role="table">
               <caption>Tasks</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Task</th>
-                  <th scope="col">Time</th>
-                  <th scope="col">Uses</th>
-                  <th scope="col">Power</th>
-                  <th scope="col">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Task
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Time
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Uses
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Power
+                  </th>
+                  <th scope="col" role="columnheader">
                     <span className="visually-hidden">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {tasks.map((task) => (
-                  <tr key={task.id}>
-                    <th scope="row">
+                  <tr key={task.id} role="row">
+                    <th scope="row" role="rowheader">
                       {task.appliance.name}
                       {task.note && <span className="note">{task.note}</span>}
                     </th>
-                    <td>
+                    <td role="cell">
                       {formatMinutes(task.start)}–{formatMinutes(task.start + task.minutes)}
                     </td>
-                    <td>{formatWatts(task.appliance.watts)}</td>
-                    <td className={task.status}>{capitalise(statusText(task.status, task.outageMinutes))}</td>
-                    <td>
-                      <DeleteTask task={task} />
+                    <td role="cell">{formatWatts(task.appliance.watts)}</td>
+                    <td role="cell" className={task.status}>
+                      {capitalise(statusText(task.status, task.outageMinutes))}
+                    </td>
+                    <td role="cell">
+                      <div className="actions">
+                        <button
+                          type="button"
+                          aria-label={`Change ${task.appliance.name} at ${formatMinutes(task.start)}`}
+                          onClick={() => change(task.id)}
+                        >
+                          Change
+                        </button>
+                        <DeleteTask task={task} />
+                      </div>
                     </td>
                   </tr>
                 ))}
