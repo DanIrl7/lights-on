@@ -21,7 +21,3 @@ api.interceptors.response.use(undefined, (error: AxiosError<{ error?: string; fi
   const data = error.response?.data
   return Promise.reject(new ApiError(data?.error ?? error.message, error.response?.status ?? 0, data?.fields))
 })
-
-export type Health = { status: 'ok' }
-
-export const getHealth = () => api.get<Health>('/health').then((r) => r.data)
