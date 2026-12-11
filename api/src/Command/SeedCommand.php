@@ -116,11 +116,15 @@ final class SeedCommand
     }
 
     /**
-     * Areas are added by the reset, so the oldest one shows when it last ran. (If visitors removed every area and
-     * added their own today, the next reset waits until tomorrow.).
+     * Due when there are no tasks at all, since an empty clock is what it's for, or when it last ran before today.
+     * Areas are added by the reset, so the oldest one shows when it last ran. If visitors removed every area and
+     * added their own today, the next reset waits until tomorrow.
      */
     private function resetDue(): bool
     {
+        if (0 === $this->em->getRepository(Task::class)->count()) {
+            return true;
+        }
         $oldest = $this->em->createQuery('SELECT MIN(a.createdAt) FROM App\Entity\Area a')->getSingleScalarResult();
 
         return null === $oldest || new \DateTimeImmutable((string) $oldest) < new \DateTimeImmutable('today');

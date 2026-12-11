@@ -45,6 +45,14 @@ final class SeedCommandTest extends ApiTestCase
         }
     }
 
+    public function testADatabaseWithoutTasksIsResetStraightAway(): void
+    {
+        // Seeded earlier today, before the daily reset existed: areas and appliances, but an empty clock.
+        $this->seed();
+
+        self::assertStringContainsString('Added 80 sample tasks', $this->seed(['--daily' => true])->getDisplay());
+    }
+
     public function testTheDailyResetRunsOnceADay(): void
     {
         $this->seed(['--daily' => true]);
