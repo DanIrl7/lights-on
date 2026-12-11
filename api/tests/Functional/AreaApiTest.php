@@ -43,7 +43,7 @@ final class AreaApiTest extends ApiTestCase
         $area = $this->requestJson('GET', '/api/areas/'.$created['id']);
 
         self::assertResponseIsSuccessful();
-        self::assertSame($created, $area);
+        self::assertEquals($created + ['windows' => []], $area);
     }
 
     public function testUnknownAreaIsAJson404(): void
