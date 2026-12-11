@@ -50,6 +50,7 @@ describe('appliances route', () => {
 
     await vi.waitFor(() => expect(listAppliances).toHaveBeenCalledTimes(2))
     expect(createAppliance).toHaveBeenCalledWith({ name: 'Kettle', watts: 2000, defaultMinutes: 15, essential: false })
+    expect(screen.getByText('Added Kettle.')).toBeInTheDocument()
     // The form clears once the list has reloaded.
     await vi.waitFor(() => expect(within(form).getByLabelText('Name')).toHaveValue(''))
   })
@@ -84,6 +85,22 @@ describe('appliances route', () => {
         essential: false,
       }),
     )
+  })
+
+  it('removes an appliance, says so, and adds it back with Undo', async () => {
+    vi.mocked(deleteAppliance).mockResolvedValue(undefined)
+    vi.mocked(createAppliance).mockResolvedValue(fridge)
+    const user = renderAppliances()
+    const card = await screen.findByRole('form', { name: 'Fridge' })
+    await user.click(within(card).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('Removed Fridge.')).toBeInTheDocument()
+    expect(deleteAppliance).toHaveBeenCalledWith(1)
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(await screen.findByText('Added Fridge.')).toBeInTheDocument()
+    expect(createAppliance).toHaveBeenCalledWith({ name: 'Fridge', watts: 150, defaultMinutes: 240, essential: true })
   })
 
   it('explains when an appliance still has tasks', async () => {

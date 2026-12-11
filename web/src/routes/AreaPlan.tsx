@@ -1,13 +1,13 @@
 import styled from '@emotion/styled'
 import { useEffect, useId, useRef } from 'react'
-import { Form, Link, useFetcher, useLoaderData } from 'react-router'
+import { Form, Link, useFetcher, useFetchers, useLoaderData } from 'react-router'
 import { Field } from '../components/Field'
 import { RingClock } from '../components/RingClock'
 import { addDays, formatDate } from '../lib/date'
 import { capitalise, formatWatts, statusText } from '../lib/format'
 import { formatMinutes } from '../lib/time'
 import type { Appliance, Plan, Span, Task } from '../schemas/api'
-import type { planAction } from './plan.action'
+import { restoreFields, type planAction } from './plan.action'
 import type { planLoader } from './plan.loader'
 
 const spans = (list: Span[]) => list.map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`).join(', ')
@@ -187,7 +187,11 @@ function DeleteTask({ task }: { task: Task }) {
   const fetcher = useFetcher<typeof planAction>()
   return (
     <fetcher.Form method="post">
-      <input type="hidden" name="id" value={task.id} />
+      {Object.entries({ id: task.id, start: task.start, minutes: task.minutes, ...restoreFields(task) }).map(
+        ([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ),
+      )}
       <button
         type="submit"
         name="intent"
@@ -205,6 +209,11 @@ function DeleteTask({ task }: { task: Task }) {
 export function AreaPlan() {
   const { plan, appliances } = useLoaderData<typeof planLoader>()
   const { area, date } = plan
+  // A task leaves the ring and the table as soon as Delete is pressed, and comes back if that fails.
+  const deleting = useFetchers()
+    .filter((f) => f.formData?.get('intent') === 'delete' && f.formAction?.startsWith(`/areas/${area.id}/plan`))
+    .map((f) => Number(f.formData?.get('id')))
+  const tasks = plan.tasks.filter((task) => !deleting.includes(task.id))
 
   return (
     <section aria-labelledby="plan-title">
@@ -235,9 +244,9 @@ export function AreaPlan() {
       )}
 
       <PlanGrid>
-        <RingClock plan={plan} />
+        <RingClock plan={{ ...plan, tasks }} />
         <div>
-          {plan.tasks.length === 0 ? (
+          {tasks.length === 0 ? (
             <p>No tasks planned for this day.</p>
           ) : (
             <Table>
@@ -254,7 +263,7 @@ export function AreaPlan() {
                 </tr>
               </thead>
               <tbody>
-                {plan.tasks.map((task) => (
+                {tasks.map((task) => (
                   <tr key={task.id}>
                     <th scope="row">
                       {task.appliance.name}

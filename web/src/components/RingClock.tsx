@@ -19,7 +19,7 @@ import {
 } from '../lib/ring'
 import { formatMinutes } from '../lib/time'
 import { LoadBar } from './LoadBar'
-import type { planAction } from '../routes/plan.action'
+import { restoreFields, type planAction } from '../routes/plan.action'
 import type { Plan, Span, Task } from '../schemas/api'
 
 // Radii in viewBox units, from the outside in: hour labels, ticks, the power band, the over-limit band, then task
@@ -196,7 +196,9 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
   const send = (intent: 'move' | 'suggest' | 'delete', placement: Placement) => {
     window.clearTimeout(timer.current)
     timer.current = undefined
-    void fetcher.submit({ intent, id: task.id, ...placement }, { method: 'post' })
+    // A delete also says what the task was, so it can be put back.
+    const restore = intent === 'delete' ? restoreFields(task) : {}
+    void fetcher.submit({ intent, id: task.id, ...restore, ...placement }, { method: 'post' })
   }
 
   // Dragging: the arc moves the task, the handle at its end resizes it. The pointer's angle gives a time; adding up
@@ -258,7 +260,6 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
       return
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
-      announce(`${name} deleted.`)
       onDelete()
       send('delete', shown)
       return
@@ -271,7 +272,6 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
     timer.current = window.setTimeout(() => send('move', next), SAVE_DELAY)
   }
 
-  if (intent === 'delete') return null
   const handle = pointAt(shown.start + shown.minutes, (inner + outer) / 2)
 
   return (

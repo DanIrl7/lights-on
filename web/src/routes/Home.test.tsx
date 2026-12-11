@@ -76,6 +76,7 @@ describe('adding an area', () => {
 
     expect(await screen.findByRole('heading', { name: 'Kabulonga' })).toBeInTheDocument()
     expect(createArea).toHaveBeenCalledWith({ name: 'Kabulonga', inverterLimitWatts: 5000 })
+    expect(screen.getByText('Added Kabulonga. Next, set when it has power.')).toBeInTheDocument()
     expect(getArea).toHaveBeenCalledWith(7)
   })
 

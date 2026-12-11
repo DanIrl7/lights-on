@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { ApiError } from '../api/client'
 import { createTask, deleteTask, moveTask, suggestSlot } from '../api/endpoints'
 import { apiFieldErrors, formErrors, type FieldErrors } from '../lib/forms'
-import { parseTime } from '../lib/time'
+import { formatMinutes, parseTime } from '../lib/time'
+import { showToast } from '../lib/toast'
 import type { Task } from '../schemas/api'
 
 const steps = (what: string) =>
@@ -26,6 +27,14 @@ const TaskForm = z
   })
   .refine((task) => task.start + task.minutes <= 1440, { error: 'The task must end by midnight.', path: ['minutes'] })
 
+/** Sent with a delete, so the message can name the task and Undo can add it back. */
+export const restoreFields = (task: Task) => ({
+  name: task.appliance.name,
+  applianceId: task.appliance.id,
+  date: task.date,
+  note: task.note,
+})
+
 type Result = { ok: true; suggested?: Task; errors?: undefined } | { ok?: undefined; errors: FieldErrors }
 
 export async function planAction({ request, params }: ActionFunctionArgs): Promise<Result> {
@@ -37,6 +46,20 @@ export async function planAction({ request, params }: ActionFunctionArgs): Promi
   try {
     if (intent === 'delete') {
       await deleteTask(id)
+      const { start, minutes } = placement
+      const { pathname, search } = new URL(request.url)
+      showToast(`Removed ${form.get('name')} (${formatMinutes(start)}–${formatMinutes(start + minutes)}).`, {
+        undo: {
+          action: pathname + search,
+          data: {
+            applianceId: String(form.get('applianceId')),
+            date: String(form.get('date')),
+            start: formatMinutes(start),
+            minutes,
+            note: String(form.get('note') ?? ''),
+          },
+        },
+      })
       return { ok: true }
     }
     if (intent === 'move') {
@@ -52,9 +75,12 @@ export async function planAction({ request, params }: ActionFunctionArgs): Promi
     }
     const parsed = TaskForm.safeParse(Object.fromEntries(form))
     if (!parsed.success) return { errors: formErrors(parsed.error) }
-    await createTask(Number(params.id), parsed.data)
+    const task = await createTask(Number(params.id), parsed.data)
+    showToast(`Added ${task.appliance.name} at ${formatMinutes(task.start)}.`)
     return { ok: true }
   } catch (error) {
+    // The task left the page when Delete was pressed and is back now, so say why.
+    if (intent === 'delete') showToast(`${form.get('name')} couldn’t be removed. Please try again.`, { error: true })
     if (intent === 'move' || intent === 'suggest') {
       // A failed move rolls back on the ring and is announced there, instead of replacing the page.
       return {

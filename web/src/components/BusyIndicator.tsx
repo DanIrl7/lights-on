@@ -50,7 +50,8 @@ const Wrap = styled.div`
   .slow {
     position: fixed;
     z-index: 10;
-    bottom: ${(p) => p.theme.space(4)};
+    /* Under the label at the top; messages about saved changes use the bottom. */
+    top: 3rem;
     left: 50%;
     transform: translateX(-50%);
     width: min(32rem, calc(100% - 2rem));

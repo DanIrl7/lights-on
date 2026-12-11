@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createArea, listAppliances, listAreas } from '../api/endpoints'
+import { showToast } from '../lib/toast'
 import { routes } from '../router'
 import { pump } from '../test/fixtures'
 import { theme } from '../theme/theme'
@@ -63,6 +64,26 @@ describe('feedback while the app works', () => {
     await user.click(screen.getByRole('button', { name: 'Add area' }))
 
     expect(await screen.findByText('Saving…')).toBeInTheDocument()
+  })
+
+  it('shows a message for a few seconds, longer while the pointer is on it, and closes it on request', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    renderApp()
+    await screen.findByRole('heading', { name: 'Your areas' })
+
+    act(() => showToast('Saved Fridge.'))
+    expect(screen.getByText('Saved Fridge.')).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(6000))
+    expect(screen.queryByText('Saved Fridge.')).not.toBeInTheDocument()
+
+    act(() => showToast('Added Kettle.'))
+    fireEvent.mouseEnter(screen.getByText('Added Kettle.'))
+    await act(() => vi.advanceTimersByTimeAsync(20_000))
+    expect(screen.getByText('Added Kettle.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close message' }))
+    expect(screen.queryByText('Added Kettle.')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Your areas' })).toHaveFocus()
   })
 
   it('explains a slow wait after a few seconds', async () => {

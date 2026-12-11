@@ -2,6 +2,8 @@ import styled from '@emotion/styled'
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { BusyIndicator } from '../components/BusyIndicator'
+import { Toaster } from '../components/Toaster'
+import { focusHeading } from '../lib/focus'
 
 const Header = styled.header`
   display: flex;
@@ -56,9 +58,7 @@ function useFocusHeadingOnPageChange() {
       first.current = false
       return
     }
-    const heading = document.querySelector<HTMLElement>('main h2')
-    heading?.setAttribute('tabindex', '-1')
-    heading?.focus()
+    focusHeading()
   }, [pathname])
 }
 
@@ -82,6 +82,7 @@ export function Layout() {
       <Main>
         <Outlet />
       </Main>
+      <Toaster />
     </>
   )
 }

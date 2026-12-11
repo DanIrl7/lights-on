@@ -95,6 +95,7 @@ describe('day plan route', () => {
       note: 'Work shirts',
     })
     expect(getPlan).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Added Iron at 06:15.')).toBeInTheDocument()
   })
 
   it('checks the task before sending it', async () => {
@@ -129,14 +130,37 @@ describe('day plan route', () => {
     expect(await within(form).findByText('Unknown appliance.')).toBeInTheDocument()
   })
 
-  it('deletes a task', async () => {
+  it('deletes a task, says so, and puts it back with Undo', async () => {
     vi.mocked(deleteTask).mockResolvedValue(undefined)
+    vi.mocked(createTask).mockResolvedValue(mondayPlan.tasks[0])
     const user = renderPlan('/areas/1/plan?date=2026-12-14')
 
     await user.click(await screen.findByRole('button', { name: 'Delete Borehole pump at 06:00' }))
 
-    await vi.waitFor(() => expect(getPlan).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('Removed Borehole pump (06:00–07:00).')).toBeInTheDocument()
     expect(deleteTask).toHaveBeenCalledWith(7)
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(await screen.findByText('Added Borehole pump at 06:00.')).toBeInTheDocument()
+    expect(createTask).toHaveBeenCalledWith(1, {
+      applianceId: 1,
+      date: '2026-12-14',
+      start: 360,
+      minutes: 60,
+      note: 'Fill the tank',
+    })
+  })
+
+  it('takes a task off the page at once, and brings it back with a message if it can’t be removed', async () => {
+    vi.mocked(deleteTask).mockRejectedValue(new ApiError('Server error', 500))
+    const user = renderPlan('/areas/1/plan?date=2026-12-14')
+    const table = await screen.findByRole('table', { name: 'Tasks' })
+
+    await user.click(within(table).getByRole('button', { name: 'Delete Borehole pump at 06:00' }))
+
+    expect(await screen.findByText('Borehole pump couldn’t be removed. Please try again.')).toBeInTheDocument()
+    expect(await within(table).findByRole('rowheader', { name: /Borehole pump/ })).toBeInTheDocument()
   })
 
   it('points to the appliances page when there are none', async () => {
