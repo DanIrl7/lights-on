@@ -5,7 +5,9 @@ import { Field } from '../components/Field'
 import { RingClock } from '../components/RingClock'
 import { addDays, formatDate } from '../lib/date'
 import { capitalise, formatWatts, statusText } from '../lib/format'
+import { planToIcs } from '../lib/ics'
 import { formatMinutes } from '../lib/time'
+import { showToast } from '../lib/toast'
 import type { Appliance, Plan, Span, Task } from '../schemas/api'
 import { restoreFields, type planAction } from './plan.action'
 import type { planLoader } from './plan.loader'
@@ -185,6 +187,44 @@ function AddTask({ plan, appliances }: { plan: Plan; appliances: Appliance[] }) 
   )
 }
 
+const CalendarCard = styled.div`
+  display: grid;
+  gap: ${(p) => p.theme.space(1)};
+  margin: ${(p) => p.theme.space(4)} 0;
+  button {
+    justify-self: start;
+  }
+  p {
+    margin: 0;
+    color: ${(p) => p.theme.colors.muted};
+    font-size: 0.875rem;
+  }
+`
+
+/** Downloads the day as a calendar file that a phone or computer calendar can open. */
+function SaveToCalendar({ plan }: { plan: Plan }) {
+  const id = useId()
+  const save = () => {
+    const file = `lights-on-${plan.date}.ics`
+    const url = URL.createObjectURL(new Blob([planToIcs(plan)], { type: 'text/calendar' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file
+    link.click()
+    // Give the browser time to start the download before letting the file go.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    showToast(`Downloaded ${file}. Open it to add this day to your calendar.`)
+  }
+  return (
+    <CalendarCard>
+      <button type="button" onClick={save} aria-describedby={id}>
+        Add this day to my calendar
+      </button>
+      <p id={id}>Saves a file your phone or computer calendar can open, with a reminder 10 minutes before each task.</p>
+    </CalendarCard>
+  )
+}
+
 function DeleteTask({ task }: { task: Task }) {
   const fetcher = useFetcher<typeof planAction>()
   return (
@@ -285,6 +325,7 @@ export function AreaPlan() {
               </tbody>
             </Table>
           )}
+          <SaveToCalendar plan={{ ...plan, tasks }} />
           <AddTask plan={plan} appliances={appliances} />
         </div>
       </PlanGrid>
