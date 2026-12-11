@@ -19,12 +19,19 @@ export function GlobalStyles() {
           margin: 0;
           min-height: 100vh;
           font-family: ${t.font};
+          /* Every digit the same width, so times like 05:00–09:00 line up in lists and on the clock. */
+          font-variant-numeric: tabular-nums;
           background:
             radial-gradient(70rem 30rem at 50% -12rem, rgb(234 88 12 / 0.16), transparent 70%),
             radial-gradient(50rem 30rem at 110% 110%, rgb(245 158 11 / 0.05), transparent 70%), ${t.colors.bg};
           background-attachment: fixed;
           color: ${t.colors.text};
           line-height: 1.5;
+        }
+        h1,
+        h2,
+        h3 {
+          letter-spacing: -0.01em;
         }
         input,
         select,
