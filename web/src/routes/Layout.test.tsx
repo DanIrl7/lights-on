@@ -31,6 +31,7 @@ function renderApp() {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(listAreas).mockResolvedValue([roma])
+  vi.mocked(listAppliances).mockResolvedValue([])
 })
 
 afterEach(() => {

@@ -225,7 +225,8 @@ export function AreaSchedule() {
       <title>{`${area.name} weekly schedule · Lights On`}</title>
       <h2 id="area-title">{area.name}</h2>
       <p>
-        {area.inverterLimitWatts === null ? 'No inverter.' : `Inverter size: ${formatWatts(area.inverterLimitWatts)}.`}
+        {area.inverterLimitWatts === null ? 'No inverter.' : `Inverter size: ${formatWatts(area.inverterLimitWatts)}.`}{' '}
+        <Link to={`/areas/${area.id}/plan`}>Plan a day here →</Link>
       </p>
       {/* After a save the loader returns the stored, sorted schedule; start the editor over from it. */}
       <ScheduleEditor key={JSON.stringify(area.windows)} area={area} fetcher={fetcher} />

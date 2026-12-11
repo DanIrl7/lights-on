@@ -1,10 +1,11 @@
 import { ThemeProvider } from '@emotion/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { createArea, getArea, listAreas } from '../api/endpoints'
+import { createArea, getArea, listAppliances, listAreas } from '../api/endpoints'
+import { pump } from '../test/fixtures'
 import { routes } from '../router'
 import { theme } from '../theme/theme'
 
@@ -21,6 +22,7 @@ const renderAt = (path: string) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(listAppliances).mockResolvedValue([])
 })
 
 describe('home route', () => {
@@ -37,12 +39,48 @@ describe('home route', () => {
     vi.mocked(listAreas).mockResolvedValue([])
     renderAt('/')
 
-    expect(await screen.findByText('No areas yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No areas yet. Add yours below to get started.')).toBeInTheDocument()
   })
 
-  it('renders the error page for unknown routes', async () => {
+  it('opens the getting-started steps and ticks off the ones already done', async () => {
+    vi.mocked(listAreas).mockResolvedValue([roma])
+    renderAt('/')
+
+    const guide = (await screen.findByText('How Lights On works')).closest('details')!
+    expect(guide).toHaveAttribute('open')
+    const steps = within(guide).getAllByRole('listitem')
+    expect(steps[0]).toHaveTextContent(/^Choose your area\..*✓ Done$/)
+    expect(steps[1]).not.toHaveTextContent('Done')
+    expect(within(steps[1]).getByRole('link', { name: 'appliances page' })).toHaveAttribute('href', '/appliances')
+  })
+
+  it('folds the steps away once there are areas and appliances', async () => {
+    vi.mocked(listAreas).mockResolvedValue([roma])
+    vi.mocked(listAppliances).mockResolvedValue([pump])
+    renderAt('/')
+
+    const guide = (await screen.findByText('How Lights On works')).closest('details')!
+    expect(guide).not.toHaveAttribute('open')
+  })
+
+  it('keeps the menu on a page that doesn’t exist, with a way back', async () => {
     renderAt('/nope')
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+
+    expect(await screen.findByRole('heading', { name: 'We couldn’t find that page' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to your areas' })).toHaveAttribute('href', '/')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('explains when the planner can’t be reached, and tries again on request', async () => {
+    vi.mocked(listAreas).mockRejectedValueOnce(new ApiError('Network Error', 0)).mockResolvedValue([roma])
+    renderAt('/')
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Can’t reach the planner' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('link', { name: 'Roma, Lusaka' })).toBeInTheDocument()
   })
 })
 

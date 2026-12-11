@@ -121,6 +121,6 @@ describe('area schedule route', () => {
     vi.mocked(getArea).mockRejectedValue(new ApiError('not_found', 404))
     renderSchedule('/areas/999/schedule')
 
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'We couldn’t find that area' })).toBeInTheDocument()
   })
 })
