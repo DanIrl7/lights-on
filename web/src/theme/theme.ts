@@ -20,7 +20,6 @@ const colors = {
   /** Too much running at once. Rose, so it doesn't read as the amber of the buttons. */
   warning: '#fb7185',
   focus: '#fcd34d',
-  task: '#a78bfa',
 } as const
 
 export const theme = {
