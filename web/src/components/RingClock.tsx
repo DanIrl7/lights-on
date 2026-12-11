@@ -1,6 +1,7 @@
 import { useTheme } from '@emotion/react'
 import styled from '@emotion/styled'
 import { memo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useFetcher } from 'react-router'
 import { formatWeekday } from '../lib/date'
 import { capitalise, formatHours, statusText } from '../lib/format'
@@ -72,6 +73,13 @@ const Svg = styled.svg`
   [role='slider']:focus .handle {
     opacity: 1;
   }
+  .selected .arc {
+    stroke: ${(p) => p.theme.colors.text};
+    stroke-width: 2px;
+  }
+  .selected .handle {
+    opacity: 1;
+  }
   [role='slider']:focus .arc {
     stroke: ${(p) => p.theme.colors.focus};
     stroke-width: 3px;
@@ -86,6 +94,45 @@ const Svg = styled.svg`
   }
   &:has([role='slider']:focus) .summary {
     display: none;
+  }
+`
+
+const Panel = styled.section`
+  margin-top: ${(p) => p.theme.space(3)};
+  padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
+  background: ${(p) => p.theme.colors.surface};
+  border-left: 4px solid ${(p) => p.theme.colors.task};
+  border-radius: ${(p) => p.theme.radius};
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  p {
+    margin: ${(p) => p.theme.space(1)} 0 0;
+  }
+  .ok {
+    color: ${(p) => p.theme.colors.powerOn};
+  }
+  .partial,
+  .outage {
+    color: ${(p) => p.theme.colors.conflict};
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: ${(p) => p.theme.space(2)};
+    margin-top: ${(p) => p.theme.space(3)};
+  }
+  /* Big enough to hit with a thumb. */
+  .buttons button {
+    min-height: 44px;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  .said {
+    color: ${(p) => p.theme.colors.muted};
+    font-size: 0.875rem;
   }
 `
 
@@ -174,11 +221,22 @@ type TaskArcProps = {
   onDelete: () => void
   /** Tells the load bar which time to show: where this task starts while it is focused. */
   onProbe: (minutes: number | null) => void
+  /** Whether its panel of buttons is open, and where that panel goes. */
+  selected: boolean
+  panel: HTMLElement | null
+  onSelect: () => void
+  onClose: () => void
+  /** The last thing said about this task, shown in its panel too. */
+  message: string
 }
 
 /** One task on the ring: a slider whose value is its start time. */
-function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onProbe }: TaskArcProps) {
+function TaskArc(props: TaskArcProps) {
+  const { task, inner, outer, powerOn, helpId, announce, onDelete, onProbe } = props
+  const { selected, panel, onSelect, onClose, message } = props
   const { colors } = useTheme()
+  const arcRef = useRef<SVGGElement>(null)
+  const focusPanel = useRef(false)
   const fetcher = useFetcher<typeof planAction>()
   const [draft, setDraft] = useState<Placement | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -209,6 +267,7 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
 
   const onPointerDown = (resize: boolean) => (e: PointerEvent<SVGElement>) => {
     if (e.button !== 0) return
+    onSelect()
     e.currentTarget.setPointerCapture?.(e.pointerId)
     drag.current = { resize, origin: shown, last: pointerMinutes(e), turned: 0 }
   }
@@ -247,8 +306,48 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  // Opened from the keyboard: start on the panel's first button.
+  useEffect(() => {
+    if (!selected || !focusPanel.current) return
+    focusPanel.current = false
+    panel?.querySelector('button')?.focus()
+  }, [selected, panel])
+
+  /** Shows a move at once and saves it after a pause, so several quick steps are sent as one. */
+  const stage = (next: Placement) => {
+    setDraft(next)
+    onProbe(next.start)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => send('move', next), SAVE_DELAY)
+  }
+  const suggest = () => {
+    announce(`Finding a time with power for ${name}…`)
+    send('suggest', shown)
+  }
+  const remove = () => {
+    onDelete()
+    send('delete', shown)
+  }
+  const close = () => {
+    onClose()
+    arcRef.current?.focus()
+  }
+  /** A panel button: a move like a key press, said out loud, since focus stays on the button. */
+  const press = (next: Placement) => {
+    stage(next)
+    const conflict = conflictOf(next, powerOn)
+    announce(`${name}, ${between(next, ' to ')}, ${statusText(conflict.status, conflict.outageMinutes)}.`)
+  }
+
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Escape' && selected) return close()
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      focusPanel.current = true
+      onSelect()
+      return
+    }
     const step = STEPS[e.key]
     let next: Placement
     if (step && e.shiftKey) next = resizeBy(shown, step)
@@ -257,65 +356,105 @@ function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete, onPr
     else if (e.key === 'Home' || e.key === 'End') next = moveBy(shown, e.key === 'End' ? DAY : -DAY)
     else if (e.key.toLowerCase() === 's') {
       e.preventDefault()
-      announce(`Finding a time with power for ${name}…`)
-      send('suggest', shown)
+      suggest()
       return
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
-      onDelete()
-      send('delete', shown)
+      remove()
       return
     } else return
 
     e.preventDefault()
-    setDraft(next)
-    onProbe(next.start)
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => send('move', next), SAVE_DELAY)
+    stage(next)
   }
 
   const handle = pointAt(shown.start + shown.minutes, (inner + outer) / 2)
+  const finding = fetcher.state !== 'idle' && intent === 'suggest'
 
   return (
-    <g
-      role="slider"
-      tabIndex={0}
-      aria-label={name}
-      aria-valuemin={0}
-      aria-valuemax={DAY - shown.minutes}
-      aria-valuenow={shown.start}
-      aria-valuetext={`${between(shown, ' to ')}, ${statusText(status, outageMinutes)}`}
-      aria-describedby={helpId}
-      onKeyDown={onKeyDown}
-      onFocus={() => onProbe(shown.start)}
-      onBlur={() => {
-        onProbe(null)
-        // Leaving the task saves a waiting move straight away.
-        if (timer.current !== undefined && draft) send('move', draft)
-      }}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    >
-      <path
-        className="arc"
-        d={arcPath(shown.start, shown.start + shown.minutes, inner, outer)}
-        fill={status === 'ok' ? colors.task : colors.conflict}
-        onPointerDown={onPointerDown(false)}
-      />
-      <circle className="handle" cx={handle.x} cy={handle.y} r={7} onPointerDown={onPointerDown(true)} />
-      <g className="readout" aria-hidden="true">
-        <text className="name" y={-16} textAnchor="middle">
-          {name}
-        </text>
-        <text y={4} textAnchor="middle">
-          {between(shown)}
-        </text>
-        <text className={status} y={22} textAnchor="middle">
-          {capitalise(statusText(status, outageMinutes))}
-        </text>
+    <>
+      <g
+        ref={arcRef}
+        className={selected ? 'selected' : undefined}
+        role="slider"
+        tabIndex={0}
+        aria-label={name}
+        aria-valuemin={0}
+        aria-valuemax={DAY - shown.minutes}
+        aria-valuenow={shown.start}
+        aria-valuetext={`${between(shown, ' to ')}, ${statusText(status, outageMinutes)}`}
+        aria-describedby={helpId}
+        onKeyDown={onKeyDown}
+        onFocus={() => onProbe(shown.start)}
+        onBlur={() => {
+          onProbe(null)
+          // Leaving the task saves a waiting move straight away.
+          if (timer.current !== undefined && draft) send('move', draft)
+        }}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <path
+          className="arc"
+          d={arcPath(shown.start, shown.start + shown.minutes, inner, outer)}
+          fill={status === 'ok' ? colors.task : colors.conflict}
+          onPointerDown={onPointerDown(false)}
+        />
+        <circle className="handle" cx={handle.x} cy={handle.y} r={7} onPointerDown={onPointerDown(true)} />
+        <g className="readout" aria-hidden="true">
+          <text className="name" y={-16} textAnchor="middle">
+            {name}
+          </text>
+          <text y={4} textAnchor="middle">
+            {between(shown)}
+          </text>
+          <text className={status} y={22} textAnchor="middle">
+            {capitalise(statusText(status, outageMinutes))}
+          </text>
+        </g>
       </g>
-    </g>
+      {selected &&
+        panel &&
+        createPortal(
+          <Panel aria-label={`Change ${name}`} onKeyDown={(e) => e.key === 'Escape' && close()}>
+            <h3>{name}</h3>
+            <p>
+              {between(shown)} · <span className={status}>{capitalise(statusText(status, outageMinutes))}</span>
+            </p>
+            <div className="buttons">
+              <button type="button" onClick={() => press(moveBy(shown, -STEP))}>
+                ← 15 min earlier
+              </button>
+              <button type="button" onClick={() => press(moveBy(shown, STEP))}>
+                15 min later →
+              </button>
+              <button type="button" onClick={() => press(resizeBy(shown, -STEP))}>
+                − 15 min shorter
+              </button>
+              <button type="button" onClick={() => press(resizeBy(shown, STEP))}>
+                + 15 min longer
+              </button>
+              <button type="button" className="wide" disabled={finding} onClick={suggest}>
+                {finding ? 'Finding a time…' : 'Find a time with power'}
+              </button>
+              <button type="button" className="delete" onClick={remove}>
+                Remove
+              </button>
+              <button type="button" onClick={close}>
+                Done
+              </button>
+            </div>
+            {/* Screen readers already heard it from the clock's status line. */}
+            {message && (
+              <p className="said" aria-hidden="true">
+                {message}
+              </p>
+            )}
+          </Panel>,
+          panel,
+        )}
+    </>
   )
 }
 
@@ -330,6 +469,9 @@ export function RingClock({ plan }: { plan: Plan }) {
   const [message, setMessage] = useState('')
   // The time the load bar shows: under the pointer, or where the focused task starts.
   const [probe, setProbe] = useState<number | null>(null)
+  // The task whose buttons are showing under the clock, and the spot they go in.
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null)
 
   // Creation order, not time order: a task moved past another must not move in the DOM, or it would lose focus.
   const tasks = [...plan.tasks].sort((a, b) => a.id - b.id)
@@ -374,8 +516,20 @@ export function RingClock({ plan }: { plan: Plan }) {
               powerOn={plan.powerOn}
               helpId={helpId}
               announce={setMessage}
-              onDelete={() => svgRef.current?.focus()}
+              onDelete={() => {
+                setSelectedId(null)
+                svgRef.current?.focus()
+              }}
               onProbe={setProbe}
+              selected={selectedId === task.id}
+              panel={panel}
+              onSelect={() => {
+                if (selectedId === task.id) return
+                setSelectedId(task.id)
+                setMessage('')
+              }}
+              onClose={() => setSelectedId(null)}
+              message={selectedId === task.id ? message : ''}
             />
           )
         })}
@@ -389,11 +543,12 @@ export function RingClock({ plan }: { plan: Plan }) {
           </text>
         </g>
       </Svg>
+      <div ref={setPanel} />
       <LoadBar plan={plan} at={probe} />
       <Help id={helpId}>
-        Drag a task around the clock to move it, or drag the dot at its end to change how long it runs. With a keyboard,
-        Tab to a task, then <kbd>←</kbd> <kbd>→</kbd> move it, <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> change its
-        length, <kbd>S</kbd> finds a time with power and <kbd>Delete</kbd> removes it.
+        Tap or click a task to change it, or drag it around the clock. With a keyboard, Tab to a task and press{' '}
+        <kbd>Enter</kbd> for its buttons, or use <kbd>←</kbd> <kbd>→</kbd> to move it, <kbd>Shift</kbd> + <kbd>←</kbd>{' '}
+        <kbd>→</kbd> to change its length, <kbd>S</kbd> to find a time with power and <kbd>Delete</kbd> to remove it.
       </Help>
       <p role="status" className="visually-hidden">
         {message}
