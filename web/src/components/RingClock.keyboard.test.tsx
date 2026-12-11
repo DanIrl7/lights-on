@@ -136,7 +136,7 @@ describe('ring clock keyboard', () => {
 
     expect(screen.queryByRole('slider', { name: 'Borehole pump' })).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: /^24-hour clock/ })).toHaveFocus()
-    expect(status()).toHaveTextContent('Borehole pump deleted.')
     await vi.waitFor(() => expect(deleteTask).toHaveBeenCalledWith(7))
+    expect(await screen.findByText('Removed Borehole pump (06:00–07:00).')).toBeInTheDocument()
   })
 })

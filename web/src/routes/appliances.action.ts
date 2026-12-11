@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { ApiError } from '../api/client'
 import { createAppliance, deleteAppliance, updateAppliance } from '../api/endpoints'
 import { apiFieldErrors, formErrors, type FieldErrors } from '../lib/forms'
+import { showToast } from '../lib/toast'
 
 // Mirrors the API's rules so most mistakes are caught before a round trip.
 const ApplianceForm = z.object({
@@ -34,11 +35,26 @@ export async function appliancesAction({ request }: ActionFunctionArgs): Promise
   try {
     if (intent === 'delete') {
       await deleteAppliance(id)
+      // Only an appliance without tasks can be deleted, so adding it again restores everything.
+      const text = (name: string) => String(form.get(name) ?? '')
+      showToast(`Removed ${text('name')}.`, {
+        undo: {
+          action: '/appliances',
+          data: {
+            intent: 'create',
+            name: text('name'),
+            watts: text('watts'),
+            defaultMinutes: text('defaultMinutes'),
+            ...(form.has('essential') ? { essential: 'on' } : {}),
+          },
+        },
+      })
       return { ok: true }
     }
     const parsed = ApplianceForm.safeParse(Object.fromEntries(form))
     if (!parsed.success) return { errors: formErrors(parsed.error) }
-    await (intent === 'update' ? updateAppliance(id, parsed.data) : createAppliance(parsed.data))
+    const saved = await (intent === 'update' ? updateAppliance(id, parsed.data) : createAppliance(parsed.data))
+    showToast(intent === 'update' ? `Saved ${saved.name}.` : `Added ${saved.name}.`)
     return { ok: true }
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
