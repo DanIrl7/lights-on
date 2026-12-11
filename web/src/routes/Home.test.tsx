@@ -1,9 +1,10 @@
 import { ThemeProvider } from '@emotion/react'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { getArea, listAreas } from '../api/endpoints'
+import { createArea, getArea, listAreas } from '../api/endpoints'
 import { routes } from '../router'
 import { theme } from '../theme/theme'
 
@@ -42,6 +43,53 @@ describe('home route', () => {
   it('renders the error page for unknown routes', async () => {
     renderAt('/nope')
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+  })
+})
+
+describe('adding an area', () => {
+  beforeEach(() => {
+    vi.mocked(listAreas).mockResolvedValue([])
+  })
+
+  it('checks the form before calling the API', async () => {
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.type(await screen.findByLabelText(/Inverter limit/), 'lots')
+    await user.click(screen.getByRole('button', { name: 'Add area' }))
+
+    expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/Inverter limit/)).toHaveAccessibleDescription(
+      'Optional. Leave it empty if you have no inverter. Enter watts as a number.',
+    )
+    expect(createArea).not.toHaveBeenCalled()
+  })
+
+  it('creates the area and opens its schedule', async () => {
+    vi.mocked(createArea).mockResolvedValue({ ...roma, id: 7, name: 'Kabulonga' })
+    vi.mocked(getArea).mockResolvedValue({ ...roma, id: 7, name: 'Kabulonga', windows: [] })
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.type(await screen.findByLabelText('Name'), '  Kabulonga ')
+    await user.type(screen.getByLabelText(/Inverter limit/), '5000')
+    await user.click(screen.getByRole('button', { name: 'Add area' }))
+
+    expect(await screen.findByRole('heading', { name: 'Kabulonga' })).toBeInTheDocument()
+    expect(createArea).toHaveBeenCalledWith({ name: 'Kabulonga', inverterLimitWatts: 5000 })
+    expect(getArea).toHaveBeenCalledWith(7)
+  })
+
+  it('shows the API’s own field errors', async () => {
+    vi.mocked(createArea).mockRejectedValue(
+      new ApiError('validation_failed', 422, { name: ['This value is too long.'] }),
+    )
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.type(await screen.findByLabelText('Name'), 'Roma')
+    await user.click(screen.getByRole('button', { name: 'Add area' }))
+
+    expect(await screen.findByText('This value is too long.')).toBeInTheDocument()
+    expect(createArea).toHaveBeenCalledWith({ name: 'Roma', inverterLimitWatts: null })
   })
 })
 
