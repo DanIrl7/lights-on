@@ -10,6 +10,7 @@ import { Home } from './routes/Home'
 import { homeAction } from './routes/home.action'
 import { homeLoader } from './routes/home.loader'
 import { Layout } from './routes/Layout'
+import { scheduleAction } from './routes/schedule.action'
 
 export const routes: RouteObject[] = [
   {
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
         path: 'areas/:id/schedule',
         element: <AreaSchedule />,
         loader: areaLoader,
+        action: scheduleAction,
         hydrateFallbackElement: <Loading />,
       },
       {

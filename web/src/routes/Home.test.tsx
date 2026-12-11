@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@emotion/react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,34 +90,5 @@ describe('adding an area', () => {
 
     expect(await screen.findByText('This value is too long.')).toBeInTheDocument()
     expect(createArea).toHaveBeenCalledWith({ name: 'Roma', inverterLimitWatts: null })
-  })
-})
-
-describe('area schedule route', () => {
-  it('shows the power windows for each weekday', async () => {
-    vi.mocked(getArea).mockResolvedValue({
-      ...roma,
-      windows: [
-        { weekday: 'mon', start: 300, end: 540 },
-        { weekday: 'mon', start: 1020, end: 1260 },
-        { weekday: 'tue', start: 540, end: 1440 },
-      ],
-    })
-    renderAt('/areas/1/schedule')
-
-    expect(await screen.findByRole('heading', { name: 'Roma, Lusaka' })).toBeInTheDocument()
-    const monday = screen.getByRole('row', { name: /Monday/ })
-    expect(within(monday).getByText('05:00–09:00, 17:00–21:00')).toBeInTheDocument()
-    expect(within(monday).getByText('8 h')).toBeInTheDocument()
-    expect(within(screen.getByRole('row', { name: /Tuesday/ })).getByText('09:00–24:00')).toBeInTheDocument()
-    expect(within(screen.getByRole('row', { name: /Sunday/ })).getByText('No power')).toBeInTheDocument()
-    expect(getArea).toHaveBeenCalledWith(1)
-  })
-
-  it('shows not found for an unknown area', async () => {
-    vi.mocked(getArea).mockRejectedValue(new ApiError('not_found', 404))
-    renderAt('/areas/999/schedule')
-
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   })
 })

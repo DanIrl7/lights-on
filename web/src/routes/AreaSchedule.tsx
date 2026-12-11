@@ -1,9 +1,11 @@
 import styled from '@emotion/styled'
-import { Link, useLoaderData } from 'react-router'
+import { useState } from 'react'
+import { Link, useFetcher, useLoaderData } from 'react-router'
 import { formatHours, formatWatts } from '../lib/format'
-import { formatMinutes } from '../lib/time'
-import { weekdays, type Weekday } from '../schemas/api'
+import { formatMinutes, parseTime } from '../lib/time'
+import { weekdays, type AreaDetail, type PowerWindow, type Weekday } from '../schemas/api'
 import type { areaLoader } from './area.loader'
+import type { scheduleAction } from './schedule.action'
 
 const dayNames: Record<Weekday, string> = {
   mon: 'Monday',
@@ -26,6 +28,7 @@ const Table = styled.table`
   th,
   td {
     text-align: left;
+    vertical-align: top;
     padding: ${(p) => p.theme.space(2)} ${(p) => p.theme.space(3)};
     border-bottom: 1px solid ${(p) => p.theme.colors.surface};
   }
@@ -33,10 +36,184 @@ const Table = styled.table`
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  ul {
+    list-style: none;
+    margin: 0 0 ${(p) => p.theme.space(2)};
+    padding: 0;
+    display: grid;
+    gap: ${(p) => p.theme.space(2)};
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: ${(p) => p.theme.space(2)};
+  }
+  .error {
+    flex-basis: 100%;
+    margin: 0;
+    color: ${(p) => p.theme.colors.conflict};
+    font-size: 0.875rem;
+  }
+  .none {
+    display: block;
+    color: ${(p) => p.theme.colors.muted};
+    margin-bottom: ${(p) => p.theme.space(2)};
+  }
 `
+
+const Actions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${(p) => p.theme.space(4)};
+  margin-top: ${(p) => p.theme.space(4)};
+  p {
+    margin: 0;
+  }
+`
+
+/** One editable window. Times stay as the inputs' "HH:MM" text until saved. */
+type Row = { key: number; weekday: Weekday; start: string; end: string }
+
+let nextKey = 0
+const toRows = (windows: PowerWindow[]): Row[] =>
+  // A time input can't show 24:00, so the end of the day appears as 00:00.
+  windows.map((w) => ({
+    key: nextKey++,
+    weekday: w.weekday,
+    start: formatMinutes(w.start),
+    end: formatMinutes(w.end % 1440),
+  }))
+
+const startOf = (row: Row) => parseTime(row.start)
+const endOf = (row: Row) => {
+  const end = parseTime(row.end)
+  return end === 0 ? 1440 : end
+}
+
+function ScheduleEditor({
+  area,
+  fetcher,
+}: {
+  area: AreaDetail
+  fetcher: ReturnType<typeof useFetcher<typeof scheduleAction>>
+}) {
+  const [rows, setRows] = useState(() => toRows(area.windows))
+  const errors = fetcher.data?.errors ?? {}
+  const saving = fetcher.state !== 'idle'
+
+  const update = (key: number, change: Partial<Row>) =>
+    setRows((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)))
+
+  const save = () =>
+    fetcher.submit(
+      { windows: rows.map((row) => ({ weekday: row.weekday, start: startOf(row), end: endOf(row) })) },
+      { method: 'put', encType: 'application/json' },
+    )
+
+  return (
+    <>
+      <Table>
+        <caption>When the power is on, by weekday. An end of 00:00 means midnight.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Power on</th>
+            <th scope="col">Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weekdays.map((day) => {
+            // Keep each row's index in the full list: the API's errors refer to it.
+            const dayRows = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.weekday === day)
+            const minutes = dayRows.reduce(
+              (sum, { row }) => sum + Math.max(0, (endOf(row) ?? 0) - (startOf(row) ?? 0)),
+              0,
+            )
+            return (
+              <tr key={day}>
+                <th scope="row">{dayNames[day]}</th>
+                <td>
+                  {dayRows.length === 0 ? (
+                    <span className="none">No power</span>
+                  ) : (
+                    <ul>
+                      {dayRows.map(({ row, index }, n) => {
+                        const label = `${dayNames[day]} window ${n + 1}`
+                        const error = [
+                          ...(errors[`windows[${index}]`] ?? []),
+                          ...(errors[`windows[${index}].start`] ?? []),
+                          ...(errors[`windows[${index}].end`] ?? []),
+                        ].join(' ')
+                        const errorId = `window-${row.key}-error`
+                        const invalid = error !== '' || undefined
+                        return (
+                          <li key={row.key}>
+                            <input
+                              type="time"
+                              step={900}
+                              aria-label={`${label} starts`}
+                              value={row.start}
+                              onChange={(e) => update(row.key, { start: e.target.value })}
+                              aria-invalid={invalid}
+                              aria-describedby={invalid && errorId}
+                            />
+                            <span aria-hidden="true">–</span>
+                            <input
+                              type="time"
+                              step={900}
+                              aria-label={`${label} ends`}
+                              value={row.end}
+                              onChange={(e) => update(row.key, { end: e.target.value })}
+                              aria-invalid={invalid}
+                              aria-describedby={invalid && errorId}
+                            />
+                            <button
+                              type="button"
+                              aria-label={`Remove ${label}`}
+                              onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
+                            >
+                              Remove
+                            </button>
+                            {error && (
+                              <p className="error" id={errorId}>
+                                {error}
+                              </p>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Add a window on ${dayNames[day]}`}
+                    onClick={() =>
+                      setRows((current) => [...current, { key: nextKey++, weekday: day, start: '06:00', end: '10:00' }])
+                    }
+                  >
+                    Add window
+                  </button>
+                </td>
+                <td>{formatHours(minutes)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </Table>
+      <Actions>
+        <button type="submit" onClick={save} disabled={saving}>
+          {saving ? 'Saving…' : 'Save schedule'}
+        </button>
+        <p role="status">{fetcher.state === 'idle' && fetcher.data?.ok ? 'Saved.' : ''}</p>
+      </Actions>
+    </>
+  )
+}
 
 export function AreaSchedule() {
   const { area } = useLoaderData<typeof areaLoader>()
+  const fetcher = useFetcher<typeof scheduleAction>()
   return (
     <section aria-labelledby="area-title">
       <p>
@@ -48,32 +225,8 @@ export function AreaSchedule() {
           ? 'No inverter limit set.'
           : `Inverter limit: ${formatWatts(area.inverterLimitWatts)}.`}
       </p>
-      <Table>
-        <caption>When the power is on, by weekday</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Power on</th>
-            <th scope="col">Hours</th>
-          </tr>
-        </thead>
-        <tbody>
-          {weekdays.map((day) => {
-            const windows = area.windows.filter((w) => w.weekday === day)
-            return (
-              <tr key={day}>
-                <th scope="row">{dayNames[day]}</th>
-                <td>
-                  {windows.length === 0
-                    ? 'No power'
-                    : windows.map((w) => `${formatMinutes(w.start)}–${formatMinutes(w.end)}`).join(', ')}
-                </td>
-                <td>{formatHours(windows.reduce((sum, w) => sum + w.end - w.start, 0))}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </Table>
+      {/* After a save the loader returns the stored, sorted schedule; start the editor over from it. */}
+      <ScheduleEditor key={JSON.stringify(area.windows)} area={area} fetcher={fetcher} />
     </section>
   )
 }
