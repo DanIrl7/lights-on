@@ -69,7 +69,7 @@ const Table = styled.table`
   td {
     text-align: left;
     padding: ${(p) => p.theme.space(2)};
-    border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+    border-bottom: 1px solid ${(p) => p.theme.colors.border};
   }
   /* Only the task's name wraps; times, power and status stay on one line. */
   td {
@@ -107,7 +107,7 @@ const Table = styled.table`
       grid-template-areas: 'name name name' 'time uses power' 'actions actions actions';
       gap: ${(p) => p.theme.space(1)} ${(p) => p.theme.space(3)};
       padding: ${(p) => p.theme.space(3)} 0;
-      border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+      border-bottom: 1px solid ${(p) => p.theme.colors.border};
     }
     th,
     td {
@@ -352,7 +352,9 @@ export function AreaPlan() {
         <Form method="get">
           <label htmlFor="plan-date">Day</label>
           <input id="plan-date" type="date" name="date" defaultValue={date} key={date} required />
-          <button type="submit">Show</button>
+          <button type="submit" className="quiet">
+            Show
+          </button>
         </Form>
         <Link to={`?date=${addDays(date, 1)}`}>Next day →</Link>
       </DayNav>

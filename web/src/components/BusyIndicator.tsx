@@ -34,7 +34,7 @@ const Wrap = styled.div`
     position: absolute;
     inset: 0;
     width: 30%;
-    background: ${(p) => p.theme.colors.powerOn};
+    background: linear-gradient(90deg, ${(p) => p.theme.colors.accentDeep}, ${(p) => p.theme.colors.powerOn});
     animation: ${slide} 1.1s ease-in-out infinite;
   }
   .label {
@@ -59,7 +59,7 @@ const Wrap = styled.div`
     padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
     border-radius: ${(p) => p.theme.radius};
     background: ${(p) => p.theme.colors.surface};
-    border-left: 4px solid ${(p) => p.theme.colors.warning};
+    border-left: 4px solid ${(p) => p.theme.colors.accent};
   }
   @media (prefers-reduced-motion: reduce) {
     .bar::after {

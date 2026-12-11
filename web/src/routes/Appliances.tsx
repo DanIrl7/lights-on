@@ -83,7 +83,7 @@ function ApplianceEditor({ appliance }: { appliance?: Appliance }) {
         <div className="actions">
           {appliance ? (
             <>
-              <button type="submit" name="intent" value="update" disabled={busy}>
+              <button type="submit" name="intent" value="update" disabled={busy} className="quiet">
                 Save
               </button>
               <button type="submit" name="intent" value="delete" disabled={busy} className="delete">

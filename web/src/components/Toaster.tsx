@@ -27,7 +27,7 @@ const Region = styled.div`
   &.open {
     padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
     background: ${(p) => p.theme.colors.surface};
-    border-left: 4px solid ${(p) => p.theme.colors.powerOn};
+    border-left: 4px solid ${(p) => p.theme.colors.accent};
     &.error {
       border-left-color: ${(p) => p.theme.colors.conflict};
     }
@@ -36,8 +36,8 @@ const Region = styled.div`
     animation: ${rise} 0.2s ease-out;
   }
   .undo {
-    border-color: ${(p) => p.theme.colors.powerOn};
-    color: ${(p) => p.theme.colors.powerOn};
+    border-color: ${(p) => p.theme.colors.accent};
+    color: ${(p) => p.theme.colors.accent};
     font-weight: 600;
   }
   .close {

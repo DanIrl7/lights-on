@@ -21,7 +21,7 @@ const Table = styled.table`
     text-align: left;
     vertical-align: top;
     padding: ${(p) => p.theme.space(2)} ${(p) => p.theme.space(3)};
-    border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+    border-bottom: 1px solid ${(p) => p.theme.colors.border};
   }
   td:last-of-type {
     text-align: right;
@@ -67,7 +67,7 @@ const Table = styled.table`
       grid-template-areas: 'day hours' 'times times';
       gap: ${(p) => p.theme.space(2)};
       padding: ${(p) => p.theme.space(3)} 0;
-      border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+      border-bottom: 1px solid ${(p) => p.theme.colors.border};
     }
     th,
     td {
