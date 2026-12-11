@@ -4,7 +4,7 @@ Plan your day around load-shedding. Set your area's power schedule, list your ap
 
 > Work in progress. Milestone 1 (project skeleton) is done.
 
-**Live:** [lights-on-delta.vercel.app](https://lights-on-delta.vercel.app) · API health: [lights-on-api.onrender.com/api/health](https://lights-on-api.onrender.com/api/health)
+**Live:** [lights.lemba.studio](https://lights.lemba.studio) · API health: [api.lights.lemba.studio/api/health](https://api.lights.lemba.studio/api/health)
 
 The API runs on Render's free plan, which sleeps after about 15 minutes without traffic. The first request after that takes 30–60 seconds while it wakes up.
 
@@ -43,9 +43,10 @@ This gives you the web app on http://localhost:8080, the API on http://localhost
 
 ## Deployment
 
-- **Web:** Vercel, root directory `web`, with `VITE_API_URL` set to the API's `/api` address. `web/vercel.json` sends every path to `index.html`.
-- **API:** Render Docker web service from `render.yaml` (Frankfurt). `DATABASE_URL` and `CORS_ALLOW_ORIGIN` are set in the Render dashboard.
+- **Web:** Vercel at `lights.lemba.studio`, root directory `web`, with `VITE_API_URL` set to `https://api.lights.lemba.studio/api` (a Config variable, since Vite builds it into the page). `web/vercel.json` sends every path to `index.html`.
+- **API:** Render Docker web service from `render.yaml` (Frankfurt) at `api.lights.lemba.studio`. `DATABASE_URL` and `CORS_ALLOW_ORIGIN` are set in the Render dashboard.
 - **Database:** Neon PostgreSQL (Frankfurt).
+- **DNS:** CNAME records at name.com: `lights` to Vercel, `api.lights` to `lights-on-api.onrender.com`.
 
 ## Checks
 
