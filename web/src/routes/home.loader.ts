@@ -1,9 +1,5 @@
-import { getHealth } from '../api/client'
+import { listAreas } from '../api/endpoints'
 
 export async function homeLoader() {
-  try {
-    return { apiOnline: (await getHealth()).status === 'ok' }
-  } catch {
-    return { apiOnline: false }
-  }
+  return { areas: await listAreas() }
 }
