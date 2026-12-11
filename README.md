@@ -2,7 +2,9 @@
 
 Plan your day around load-shedding. Set your area's power schedule, list your appliances, and place tasks on a 24-hour clock that warns you when a task falls in an outage or your inverter would be overloaded.
 
-> Work in progress. Milestones 1 (project skeleton) and 2 (API and scheduling logic) are done; the ring clock UI is next.
+> Work in progress. Milestones 1 (project skeleton), 2 (API and scheduling logic) and 3 (front-end core) are done; the 24-hour ring clock is next.
+
+What works today: list and add areas, edit each area's weekly power schedule (or paste a published one and preview it first), and manage appliances. The API already serves day plans with conflicts, load and suggested slots for the ring to draw.
 
 **Live:** [lights.lemba.studio](https://lights.lemba.studio) · API health: [api.lights.lemba.studio/api/health](https://api.lights.lemba.studio/api/health)
 
