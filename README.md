@@ -2,26 +2,59 @@
 
 Plan your day around load-shedding. Set your area's power schedule, list your appliances, and place tasks on a 24-hour clock that warns you when a task falls in an outage or your inverter would be overloaded.
 
-> Milestones 1–4 are done: project skeleton, API and scheduling logic, front-end core, and the 24-hour ring clock. Polish (a suggest-slot button, calendar export, a list-only view on phones) is next.
+> Milestones 1–5 are done: project skeleton, API and scheduling logic, front-end core, the 24-hour ring clock, and polish for everyday, non-technical use.
 
-What works today: list and add areas, edit each area's weekly power schedule (or paste a published one and preview it first), manage appliances, and plan a day on the ring clock.
+What works today: list and add areas, edit each area's weekly power schedule (or paste a published one and preview it first), manage appliances, plan a day on the ring clock, and add that day to your phone's calendar.
 
 ### The ring clock
 
-Each area's day plan (`/areas/:id/plan?date=…`) draws the day as a 24-hour ring with midnight at the top. Power windows run around the outside, and tasks sit inside on lanes. A task is red when any of it falls in an outage, and amber marks where tasks together go over the inverter limit. A load bar under the ring shows what is drawing power at the hovered or focused time. The task table beside the ring holds the same information as text.
+Each area's day plan (`/areas/:id/plan?date=…`) draws the day as a 24-hour ring with midnight at the top:
+- **Power times** run around the outside.
+- **Tasks** sit inside, on lanes.
+- **Colours:** a task turns red when any of it falls when there's no power. Amber marks when too much would run at once for the inverter.
+- **Load bar:** under the ring, it shows what's using power at the hovered or focused time.
+- **Task list:** beside the ring, it holds the same information as text.
 
-Drag a task to move it, or drag the handle at its end to change its length. With the keyboard, Tab to a task, then:
+Tap or click a task, or press **Change** in the list, to get large buttons for it:
+- 15 min earlier / later
+- 15 min shorter / longer
+- Find a time with power
+- Remove
+
+You can also drag a task around the ring, or drag the dot at its end to change its length. With the keyboard, Tab to a task, then:
 
 | Keys | Action |
 |---|---|
+| Enter | open its buttons (Escape closes them) |
 | ← → ↑ ↓ | move 15 minutes |
 | Shift + arrows | shorten or lengthen by 15 minutes |
 | Page Up / Page Down | move an hour |
 | Home / End | move to the start or end of the day |
-| S | move to the first slot with power and room under the limit |
+| S | move to the first time with power and room under the limit |
 | Delete | remove the task |
 
-Each task is a slider, so screen readers read its new position as it moves (for example "06:30 to 07:15, in a power window"). Moves show at once and are saved when you pause. If the API rejects a move, the task snaps back and the reason is announced.
+Each task is a slider, so screen readers read its new position as it moves, for example "06:30 to 07:15, with power". Moves show at once and are saved when you pause. If the API rejects a move, the task snaps back and the reason is announced.
+
+**Add this day to my calendar** downloads an `.ics` file with each task, a reminder 10 minutes before it, and the power times as free time. Exporting the same day again updates the events instead of duplicating them.
+
+### Made for everyday use
+
+- **Plain words:**
+  - "with power" and "too much running at once", not power windows and inverter limits;
+  - errors that say what to do next;
+  - a three-step guide on the home page that ticks off what's done.
+- **Feedback for every action:**
+  - a loading bar and a "Saving…" label;
+  - a note when the free server is waking up;
+  - a short message after each change, with **Undo** for removals;
+  - friendly error pages with **Try again**.
+- **Phones:** the plan and the weekly schedule fit a 375 px screen. Tasks show as a list of cards whose **Change** button opens the big buttons, so the clock is never required.
+- **Accessibility:**
+  - page titles;
+  - focus moves to the heading after navigating;
+  - live regions for every change;
+  - tables that stay tables for screen readers on phones;
+  - respect for reduced motion.
 
 **Live:** [lights.lemba.studio](https://lights.lemba.studio) · API health: [api.lights.lemba.studio/api/health](https://api.lights.lemba.studio/api/health)
 
