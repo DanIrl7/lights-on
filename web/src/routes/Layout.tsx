@@ -18,8 +18,25 @@ const Header = styled.header`
     font-size: 1.25rem;
   }
   h1 a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
     color: inherit;
     text-decoration: none;
+  }
+  /* A small lit bulb: the app's mark. */
+  h1 a::before {
+    content: '';
+    width: 0.65em;
+    height: 0.65em;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 40% 35%,
+      #fff7d6,
+      ${(p) => p.theme.colors.powerOn} 45%,
+      ${(p) => p.theme.colors.accent}
+    );
+    box-shadow: 0 0 14px 3px rgb(252 211 77 / 0.45);
   }
   nav {
     display: flex;

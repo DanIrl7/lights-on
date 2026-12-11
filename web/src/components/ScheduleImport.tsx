@@ -8,8 +8,7 @@ import { weekdays, type PowerWindow } from '../schemas/api'
 const Details = styled.details`
   margin: ${(p) => p.theme.space(4)} 0;
   padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
-  background: ${(p) => p.theme.colors.surface};
-  border-radius: ${(p) => p.theme.radius};
+  ${(p) => p.theme.card}
   summary {
     cursor: pointer;
     font-weight: 600;

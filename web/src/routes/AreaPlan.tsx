@@ -137,8 +137,7 @@ const Table = styled.table`
 const AddCard = styled.section`
   margin-top: ${(p) => p.theme.space(6)};
   padding: ${(p) => p.theme.space(4)};
-  background: ${(p) => p.theme.colors.surface};
-  border-radius: ${(p) => p.theme.radius};
+  ${(p) => p.theme.card}
   h3 {
     margin-top: 0;
   }

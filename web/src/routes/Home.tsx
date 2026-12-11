@@ -16,8 +16,18 @@ const AreaList = styled.ul`
     justify-content: space-between;
     gap: ${(p) => p.theme.space(4)};
     padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
-    background: ${(p) => p.theme.colors.surface};
-    border-radius: ${(p) => p.theme.radius};
+    ${(p) => p.theme.card}
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  /* The area you point at, or Tab to, lights up. */
+  li:hover,
+  li:focus-within {
+    border-color: rgb(245 158 11 / 0.6);
+    box-shadow:
+      0 10px 30px rgb(0 0 0 / 0.35),
+      0 0 20px rgb(245 158 11 / 0.12);
   }
   a {
     color: inherit;
@@ -28,8 +38,7 @@ const AreaList = styled.ul`
 const Guide = styled.details`
   margin: ${(p) => p.theme.space(4)} 0 ${(p) => p.theme.space(6)};
   padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
-  background: ${(p) => p.theme.colors.surface};
-  border-radius: ${(p) => p.theme.radius};
+  ${(p) => p.theme.card}
   summary {
     cursor: pointer;
     font-weight: 600;
