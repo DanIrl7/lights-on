@@ -149,6 +149,7 @@ const AddCard = styled.section`
   }
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: ${(p) => p.theme.space(1)};
     label {
       font-weight: 600;

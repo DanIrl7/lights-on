@@ -35,9 +35,9 @@ describe('RingClock', () => {
     // 3 outages, 2 power windows, 1 over-limit stretch, then the pump and the iron.
     expect(fills).toEqual([
       ...Array(3).fill(theme.colors.outage),
-      ...Array(2).fill(theme.colors.powerOn),
+      ...Array(2).fill('url(#ring-power)'),
       theme.colors.warning,
-      theme.colors.task,
+      'url(#ring-task)',
       theme.colors.conflict,
     ])
     const [pump, iron] = [...container.querySelectorAll('path')].slice(-2).map((p) => p.getAttribute('d'))

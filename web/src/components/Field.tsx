@@ -3,6 +3,8 @@ import { useId, type InputHTMLAttributes } from 'react'
 
 const Wrap = styled.div`
   display: grid;
+  /* The input fills the field and shrinks with it, instead of growing to fit a long option in a list. */
+  grid-template-columns: minmax(0, 1fr);
   gap: ${(p) => p.theme.space(1)};
   label {
     font-weight: 600;

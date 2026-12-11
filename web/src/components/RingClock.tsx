@@ -73,6 +73,12 @@ const Svg = styled.svg`
   [role='slider']:focus .handle {
     opacity: 1;
   }
+  /* A task with no power for some of it is unlit: dark, with a dashed red edge. */
+  .unlit {
+    stroke: ${(p) => p.theme.colors.conflict};
+    stroke-width: 2px;
+    stroke-dasharray: 5 3;
+  }
   .selected .arc {
     stroke: ${(p) => p.theme.colors.text};
     stroke-width: 2px;
@@ -100,9 +106,8 @@ const Svg = styled.svg`
 const Panel = styled.section`
   margin-top: ${(p) => p.theme.space(3)};
   padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
-  background: ${(p) => p.theme.colors.surface};
-  border-left: 4px solid ${(p) => p.theme.colors.task};
-  border-radius: ${(p) => p.theme.radius};
+  ${(p) => p.theme.card}
+  border-left: 4px solid ${(p) => p.theme.colors.accent};
   h3 {
     margin: 0;
     font-size: 1rem;
@@ -165,6 +170,18 @@ const Legend = styled.ul`
     margin-right: ${(p) => p.theme.space(1)};
     border-radius: 2px;
     vertical-align: -1px;
+  }
+  .power {
+    background: linear-gradient(${(p) => p.theme.colors.powerOn}, ${(p) => p.theme.colors.accent});
+    box-shadow: 0 0 6px rgb(252 211 77 / 0.5);
+  }
+  .task {
+    background: linear-gradient(${(p) => p.theme.colors.accent}, ${(p) => p.theme.colors.accentDeep});
+    box-shadow: 0 0 6px rgb(245 158 11 / 0.5);
+  }
+  .unlit {
+    background: rgb(248 113 113 / 0.18);
+    border: 1px dashed ${(p) => p.theme.colors.conflict};
   }
 `
 
@@ -396,9 +413,11 @@ function TaskArc(props: TaskArcProps) {
         onPointerCancel={onPointerUp}
       >
         <path
-          className="arc"
+          className={status === 'ok' ? 'arc' : 'arc unlit'}
           d={arcPath(shown.start, shown.start + shown.minutes, inner, outer)}
-          fill={status === 'ok' ? colors.task : colors.conflict}
+          fill={status === 'ok' ? 'url(#ring-task)' : colors.conflict}
+          fillOpacity={status === 'ok' ? undefined : 0.18}
+          filter={status === 'ok' ? 'url(#ring-glow)' : undefined}
           onPointerDown={onPointerDown(false)}
         />
         <circle className="handle" cx={handle.x} cy={handle.y} r={7} onPointerDown={onPointerDown(true)} />
@@ -498,13 +517,39 @@ export function RingClock({ plan, selectedId, onSelect }: RingClockProps) {
         onPointerMove={(e) => setProbe(pointerMinutes(e))}
         onPointerLeave={() => setProbe(null)}
       >
+        {/* Fixed ids: there is one clock per page. */}
+        <defs>
+          <radialGradient id="ring-ambient">
+            <stop offset="0" stopColor={colors.accent} stopOpacity={0.12} />
+            <stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id="ring-power" gradientUnits="userSpaceOnUse" x1="0" y1="-182" x2="0" y2="182">
+            <stop offset="0" stopColor={colors.powerOn} />
+            <stop offset="1" stopColor={colors.accent} />
+          </linearGradient>
+          <linearGradient id="ring-task" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={colors.accent} />
+            <stop offset="1" stopColor={colors.accentDeep} />
+          </linearGradient>
+          {/* A soft glow in the shape's own colour. The whole clock is the region, so thin arcs aren't clipped. */}
+          <filter id="ring-glow" filterUnits="userSpaceOnUse" x="-220" y="-220" width="440" height="440">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
         <g aria-hidden="true">
+          <circle r={POWER[0]} fill="url(#ring-ambient)" />
           {plan.outages.map((span) => (
             <path key={`outage-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill={colors.outage} />
           ))}
-          {plan.powerOn.map((span) => (
-            <path key={`power-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill={colors.powerOn} />
-          ))}
+          <g filter="url(#ring-glow)">
+            {plan.powerOn.map((span) => (
+              <path key={`power-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill="url(#ring-power)" />
+            ))}
+          </g>
           {plan.overLimit.map((span) => (
             <path key={`over-${span.start}`} d={arcPath(span.start, span.end, ...OVER_LIMIT)} fill={colors.warning} />
           ))}
@@ -561,7 +606,7 @@ export function RingClock({ plan, selectedId, onSelect }: RingClockProps) {
       </p>
       <Legend aria-label="Key">
         <li>
-          <span style={{ background: colors.powerOn }} />
+          <span className="power" />
           Power on
         </li>
         <li>
@@ -569,11 +614,11 @@ export function RingClock({ plan, selectedId, onSelect }: RingClockProps) {
           Power off
         </li>
         <li>
-          <span style={{ background: colors.task }} />
+          <span className="task" />
           Task
         </li>
         <li>
-          <span style={{ background: colors.conflict }} />
+          <span className="unlit" />
           Task without power
         </li>
         <li>

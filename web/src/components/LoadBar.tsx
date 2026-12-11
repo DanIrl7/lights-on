@@ -17,14 +17,18 @@ const Wrap = styled.section`
     display: flex;
     height: 0.75rem;
     background: ${(p) => p.theme.colors.surface};
+    border: 1px solid ${(p) => p.theme.colors.border};
     border-radius: 2px;
   }
+  /* Each appliance running is a glowing amber segment; rose when together they're too much. */
   .bar span {
-    background: ${(p) => p.theme.colors.task};
+    background: linear-gradient(${(p) => p.theme.colors.accent}, ${(p) => p.theme.colors.accentDeep});
     border-right: 2px solid ${(p) => p.theme.colors.bg};
+    box-shadow: 0 0 10px rgb(245 158 11 / 0.4);
   }
   .bar.over span {
     background: ${(p) => p.theme.colors.warning};
+    box-shadow: 0 0 10px rgb(251 113 133 / 0.4);
   }
   .limit {
     position: absolute;
