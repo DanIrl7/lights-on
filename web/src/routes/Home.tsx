@@ -47,6 +47,7 @@ export function Home() {
   const adding = useNavigation().state === 'submitting'
   return (
     <section aria-labelledby="areas-title">
+      <title>Your areas · Lights On</title>
       <h2 id="areas-title">Your areas</h2>
       <p>Pick the area whose load-shedding schedule you follow.</p>
       {areas.length === 0 ? (

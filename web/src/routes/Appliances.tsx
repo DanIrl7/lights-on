@@ -106,6 +106,7 @@ export function Appliances() {
   const { appliances } = useLoaderData<typeof appliancesLoader>()
   return (
     <section aria-labelledby="appliances-title">
+      <title>Appliances · Lights On</title>
       <h2 id="appliances-title">Appliances</h2>
       <p>
         What you run at home, how much power it draws and how long a typical run takes. Essential appliances get first

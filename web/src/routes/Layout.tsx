@@ -1,5 +1,7 @@
 import styled from '@emotion/styled'
-import { Link, NavLink, Outlet } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { BusyIndicator } from '../components/BusyIndicator'
 
 const Header = styled.header`
   display: flex;
@@ -25,6 +27,9 @@ const Header = styled.header`
     color: ${(p) => p.theme.colors.muted};
     text-decoration: none;
   }
+  nav a:hover {
+    color: ${(p) => p.theme.colors.text};
+  }
   nav a[aria-current='page'] {
     color: ${(p) => p.theme.colors.text};
     text-decoration: underline;
@@ -36,11 +41,33 @@ const Main = styled.main`
   padding: ${(p) => p.theme.space(4)};
   max-width: 1100px;
   margin: 0 auto;
+  /* The heading is focused after moving to another page; the move itself is the visible change. */
+  h2[tabindex='-1']:focus {
+    outline: none;
+  }
 `
 
+/** After moving to another page, puts focus on its heading so screen readers announce where you are. */
+function useFocusHeadingOnPageChange() {
+  const { pathname } = useLocation()
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    const heading = document.querySelector<HTMLElement>('main h2')
+    heading?.setAttribute('tabindex', '-1')
+    heading?.focus()
+  }, [pathname])
+}
+
 export function Layout() {
+  useFocusHeadingOnPageChange()
   return (
     <>
+      <BusyIndicator />
+      <ScrollRestoration />
       <Header>
         <h1>
           <Link to="/">Lights On</Link>
