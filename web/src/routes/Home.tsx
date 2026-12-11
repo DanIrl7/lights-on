@@ -55,7 +55,7 @@ export function Home() {
         <AreaList>
           {areas.map((area) => (
             <li key={area.id}>
-              <Link to={`/areas/${area.id}/schedule`}>{area.name}</Link>
+              <Link to={`/areas/${area.id}/plan`}>{area.name}</Link>
               <Muted>
                 {area.inverterLimitWatts === null
                   ? 'No inverter limit'
