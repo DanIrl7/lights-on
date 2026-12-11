@@ -60,6 +60,18 @@ describe('ring clock keyboard', () => {
     expect(slider).toHaveFocus()
   })
 
+  it('shows the load where the focused task starts, following it as it moves', async () => {
+    vi.mocked(moveTask).mockResolvedValue(pumpTask)
+    const user = renderPlan()
+    const load = await screen.findByRole('region', { name: 'Load' })
+    expect(load).toHaveTextContent(/^Busiest, 06:15/)
+
+    await focusTask('Borehole pump')
+    expect(load).toHaveTextContent('At 06:00: 750 W of the 1.5 kW limit')
+    await user.keyboard('{ArrowRight}{ArrowRight}')
+    expect(load).toHaveTextContent('At 06:30: 1.95 kW of the 1.5 kW limit (over)')
+  })
+
   it('shows a move into an outage before the API answers', async () => {
     vi.mocked(moveTask).mockResolvedValue({ ...pumpTask, start: 1380, status: 'outage', outageMinutes: 60 })
     const user = renderPlan()
