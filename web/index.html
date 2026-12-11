@@ -4,10 +4,87 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lights On</title>
+    <title>Lights On · Plan your day around load-shedding</title>
+    <meta
+      name="description"
+      content="Plan your day around load-shedding. Set when your area has power, list your appliances, and place tasks on a 24-hour clock that warns you when a task would run without power or when too much would run at once."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://lights.lemba.studio/" />
+    <meta property="og:title" content="Lights On" />
+    <meta
+      property="og:description"
+      content="Plan your day around load-shedding on a 24-hour clock that warns you about power cuts and overloads."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <style>
+      /* Matches the app's theme, so the page isn't a white flash before the app starts. */
+      body {
+        margin: 0;
+        background: #0f172a;
+        color: #f1f5f9;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        line-height: 1.5;
+      }
+      /* Hidden for half a second, so it doesn't flash before the app when the connection is fast. */
+      @keyframes appear {
+        from {
+          visibility: hidden;
+        }
+      }
+      .intro {
+        animation: appear 0s 0.5s backwards;
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+      }
+      .intro a {
+        color: #38bdf8;
+      }
+      .intro .muted {
+        color: #94a3b8;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!--
+        What the app is, in plain HTML. Shown while the app starts, then replaced by it. Tools that read pages without
+        running JavaScript (search engines, link previews, AI assistants) see this instead of an empty page.
+      -->
+      <main class="intro">
+        <h1>Lights On</h1>
+        <p>Plan your day around load-shedding.</p>
+        <p>
+          Set when your area has power, list the appliances you use at home, and place tasks on a 24-hour clock. Lights
+          On shows you straight away if a task would run without power, or if too much would run at once for your
+          inverter.
+        </p>
+        <h2>What you can do</h2>
+        <ul>
+          <li>Choose your area and set the times it has power each week, or paste a published schedule.</li>
+          <li>Add your appliances: how much power each one uses and how long you usually run it.</li>
+          <li>
+            Plan a day on the clock: drag tasks around it, or use big buttons to move them, change how long they run, or
+            find a time with power.
+          </li>
+          <li>See which tasks would be without power, and when your inverter would be overloaded.</li>
+          <li>Add the day to your phone's calendar, with a reminder before each task.</li>
+          <li>Use it on a phone, with only a keyboard, or with a screen reader.</li>
+        </ul>
+        <p class="muted">Starting the planner…</p>
+        <noscript><p>Lights On needs JavaScript turned on to run.</p></noscript>
+        <p>
+          How it works and how it's built:
+          <a href="https://github.com/DanIrl7/lights-on">the source code and README on GitHub</a>.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
