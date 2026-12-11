@@ -2,7 +2,7 @@
 
 Plan your day around load-shedding. Set your area's power schedule, list your appliances, and place tasks on a 24-hour clock that warns you when a task falls in an outage or your inverter would be overloaded.
 
-> Work in progress. Milestone 1 (project skeleton) is done.
+> Work in progress. Milestones 1 (project skeleton) and 2 (API and scheduling logic) are done; the ring clock UI is next.
 
 **Live:** [lights.lemba.studio](https://lights.lemba.studio) · API health: [api.lights.lemba.studio/api/health](https://api.lights.lemba.studio/api/health)
 
@@ -24,6 +24,7 @@ Requirements: PHP 8.4 with `pdo_sqlite`, `intl` and `zip` enabled, Composer 2, N
 cd api
 composer install
 php bin/console doctrine:schema:update --force   # SQLite; the migrations are for PostgreSQL
+php bin/console app:seed                         # demo areas and appliances
 php -S 127.0.0.1:8000 -t public
 
 # Web on http://localhost:5173 (second terminal)
@@ -40,7 +41,25 @@ Health check: `GET http://127.0.0.1:8000/api/health` returns `{"status":"ok"}`.
 docker compose up --build
 ```
 
-This gives you the web app on http://localhost:8080, the API on http://localhost:8000, and PostgreSQL.
+This gives you the web app on http://localhost:8080, the API on http://localhost:8000, and PostgreSQL. The API container runs the migrations and `app:seed` on start; the seed only fills empty tables.
+
+## API
+
+Times are minutes since midnight (`360` is 06:00) and dates are `YYYY-MM-DD`. Errors are JSON: `422 {"error":"validation_failed","fields":{...}}`, `404 {"error":"not_found"}`, `409 {"error":"conflict"}`.
+
+| Method | Path | What |
+| --- | --- | --- |
+| GET, POST | `/api/areas` | List areas, add one (`name`, optional `inverterLimitWatts`) |
+| GET, PUT, DELETE | `/api/areas/{id}` | Area with its weekly windows; edit; delete (409 while it has tasks) |
+| PUT | `/api/areas/{id}/windows` | Replace the weekly power schedule (no overlaps within a day) |
+| GET | `/api/areas/{id}/plan?date=` | The ring's data: power-on ranges, outages, tasks with conflict status, load timeline, over-limit stretches |
+| GET, POST | `/api/appliances` | List appliances, add one (`name`, `watts`, `defaultMinutes`, `essential`) |
+| PUT, DELETE | `/api/appliances/{id}` | Edit; delete (409 while it has tasks) |
+| POST | `/api/areas/{id}/tasks` | Add a task (`applianceId`, `date`, `start`, `minutes`, `note`) |
+| PATCH, DELETE | `/api/tasks/{id}` | Move or resize (`start`, `minutes`); delete |
+| POST | `/api/tasks/{id}/suggest` | Earliest powered slot within the inverter limit, `{"start": 420}` or `null`; not saved |
+
+The scheduling logic lives in `api/src/Service`: `ScheduleCalculator` (power-on ranges and outages for a date), `ConflictDetector` (ok / partial / outage per task), `LoadCalculator` (watts over the day, stretches over the limit) and `SlotSuggester` (first fit, essential appliances first), all built on the `TimeRange` value object.
 
 ## Deployment
 
