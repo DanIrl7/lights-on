@@ -1,3 +1,15 @@
+import type { Weekday } from '../schemas/api'
+
+export const dayNames: Record<Weekday, string> = {
+  mon: 'Monday',
+  tue: 'Tuesday',
+  wed: 'Wednesday',
+  thu: 'Thursday',
+  fri: 'Friday',
+  sat: 'Saturday',
+  sun: 'Sunday',
+}
+
 /** 750 → "750 W", 3000 → "3 kW", 2500 → "2.5 kW". */
 export function formatWatts(watts: number): string {
   return watts >= 1000 ? `${watts / 1000} kW` : `${watts} W`
