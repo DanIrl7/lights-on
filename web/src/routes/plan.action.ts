@@ -1,8 +1,10 @@
 import type { ActionFunctionArgs } from 'react-router'
 import { z } from 'zod'
-import { createTask, deleteTask } from '../api/endpoints'
+import { ApiError } from '../api/client'
+import { createTask, deleteTask, moveTask, suggestSlot } from '../api/endpoints'
 import { apiFieldErrors, formErrors, type FieldErrors } from '../lib/forms'
 import { parseTime } from '../lib/time'
+import type { Task } from '../schemas/api'
 
 const steps = (what: string) =>
   z
@@ -24,20 +26,41 @@ const TaskForm = z
   })
   .refine((task) => task.start + task.minutes <= 1440, { error: 'The task must end by midnight.', path: ['minutes'] })
 
-type Result = { ok: true; errors?: undefined } | { ok?: undefined; errors: FieldErrors }
+type Result = { ok: true; suggested?: Task; errors?: undefined } | { ok?: undefined; errors: FieldErrors }
 
 export async function planAction({ request, params }: ActionFunctionArgs): Promise<Result> {
   const form = await request.formData()
+  const intent = form.get('intent')
+  const id = Number(form.get('id'))
+  // Moves come from the ring, already kept inside the day; the API still validates them.
+  const placement = { start: Number(form.get('start')), minutes: Number(form.get('minutes')) }
   try {
-    if (form.get('intent') === 'delete') {
-      await deleteTask(Number(form.get('id')))
+    if (intent === 'delete') {
+      await deleteTask(id)
       return { ok: true }
+    }
+    if (intent === 'move') {
+      await moveTask(id, placement)
+      return { ok: true }
+    }
+    if (intent === 'suggest') {
+      // Save what the ring shows first, so the slot is found for the task's current length.
+      await moveTask(id, placement)
+      const start = await suggestSlot(id)
+      if (start === null) return { errors: { form: ['No power window on this day is long enough.'] } }
+      return { ok: true, suggested: await moveTask(id, { start, minutes: placement.minutes }) }
     }
     const parsed = TaskForm.safeParse(Object.fromEntries(form))
     if (!parsed.success) return { errors: formErrors(parsed.error) }
     await createTask(Number(params.id), parsed.data)
     return { ok: true }
   } catch (error) {
+    if (intent === 'move' || intent === 'suggest') {
+      // A failed move rolls back on the ring and is announced there, instead of replacing the page.
+      return {
+        errors: error instanceof ApiError && error.status === 422 ? error.fields : { form: ['It couldn’t be saved.'] },
+      }
+    }
     return { errors: apiFieldErrors(error) }
   }
 }

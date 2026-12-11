@@ -1,9 +1,13 @@
 import { useTheme } from '@emotion/react'
 import styled from '@emotion/styled'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useFetcher } from 'react-router'
 import { formatWeekday } from '../lib/date'
-import { formatHours } from '../lib/format'
-import { arcPath, DAY, lanes, pointAt, STEP } from '../lib/ring'
-import type { Plan } from '../schemas/api'
+import { capitalise, formatHours, statusText } from '../lib/format'
+import { arcPath, conflictOf, DAY, lanes, moveBy, pointAt, resizeBy, STEP, type Placement } from '../lib/ring'
+import { formatMinutes } from '../lib/time'
+import type { planAction } from '../routes/plan.action'
+import type { Plan, Span, Task } from '../schemas/api'
 
 // Radii in viewBox units, from the outside in: hour labels, ticks, the power band, the over-limit band, then task
 // lanes down to the centre text.
@@ -14,6 +18,10 @@ const OVER_LIMIT = [150, 156] as const
 const LANES = [60, 144] as const
 const LANE_GAP = 4
 
+/** Keys move a task right away; the API hears about it once they pause, so a held arrow key is one request. */
+const SAVE_DELAY = 400
+const STEPS: Record<string, number> = { ArrowRight: STEP, ArrowUp: STEP, ArrowLeft: -STEP, ArrowDown: -STEP }
+
 const Svg = styled.svg`
   display: block;
   width: 100%;
@@ -23,10 +31,46 @@ const Svg = styled.svg`
     fill: ${(p) => p.theme.colors.muted};
     font-size: 12px;
   }
-  .weekday {
+  .weekday,
+  .readout .name {
     fill: ${(p) => p.theme.colors.text};
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
+  }
+  .readout .partial,
+  .readout .outage {
+    fill: ${(p) => p.theme.colors.conflict};
+  }
+  [role='slider'] {
+    cursor: pointer;
+    outline: none;
+  }
+  [role='slider']:focus path {
+    stroke: ${(p) => p.theme.colors.focus};
+    stroke-width: 3px;
+  }
+  /* The focused task's details replace the day summary in the middle. */
+  .readout {
+    display: none;
+    pointer-events: none;
+  }
+  [role='slider']:focus .readout {
+    display: inline;
+  }
+  &:has([role='slider']:focus) .summary {
+    display: none;
+  }
+`
+
+const Help = styled.p`
+  margin: ${(p) => p.theme.space(3)} 0 0;
+  color: ${(p) => p.theme.colors.muted};
+  font-size: 0.875rem;
+  text-align: center;
+  kbd {
+    font-family: inherit;
+    font-weight: 600;
+    color: ${(p) => p.theme.colors.text};
   }
 `
 
@@ -50,79 +94,219 @@ const Legend = styled.ul`
   }
 `
 
+const between = ({ start, minutes }: Placement, separator = '–') =>
+  `${formatMinutes(start)}${separator}${formatMinutes(start + minutes)}`
+
+type TaskArcProps = {
+  task: Task
+  inner: number
+  outer: number
+  powerOn: Span[]
+  helpId: string
+  announce: (message: string) => void
+  onDelete: () => void
+}
+
+/** One task on the ring: a slider whose value is its start time. */
+function TaskArc({ task, inner, outer, powerOn, helpId, announce, onDelete }: TaskArcProps) {
+  const { colors } = useTheme()
+  const fetcher = useFetcher<typeof planAction>()
+  const [draft, setDraft] = useState<Placement | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const handled = useRef<unknown>(undefined)
+  const name = task.appliance.name
+
+  // Show an unsaved move first, then one on its way to the API, then what the API last said.
+  const sent = fetcher.formData
+  const intent = sent?.get('intent')
+  const sending =
+    sent && intent !== 'delete' ? { start: Number(sent.get('start')), minutes: Number(sent.get('minutes')) } : null
+  const shown = draft ?? sending ?? task
+  const { status, outageMinutes } = draft || sending ? conflictOf(shown, powerOn) : task
+
+  const send = (intent: 'move' | 'suggest' | 'delete', placement: Placement) => {
+    window.clearTimeout(timer.current)
+    timer.current = undefined
+    void fetcher.submit({ intent, id: task.id, ...placement }, { method: 'post' })
+  }
+
+  // Once a save is back (and the plan reloaded), the API's answer replaces the draft: that is the rollback when it
+  // failed. A newer move still waiting to be sent keeps its draft.
+  useEffect(() => {
+    const result = fetcher.data
+    if (fetcher.state !== 'idle' || !result || result === handled.current || timer.current !== undefined) return
+    handled.current = result
+    setDraft(null)
+    if (result.errors) {
+      announce(`${name}: ${Object.values(result.errors).flat().join(' ')} It’s at ${between(task, ' to ')}.`)
+    } else if (result.suggested) {
+      const { suggested } = result
+      announce(
+        `${name} moved to ${between(suggested, ' to ')}, ${statusText(suggested.status, suggested.outageMinutes)}.`,
+      )
+    }
+  }, [fetcher.state, fetcher.data, announce, name, task])
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const step = STEPS[e.key]
+    let next: Placement
+    if (step && e.shiftKey) next = resizeBy(shown, step)
+    else if (step) next = moveBy(shown, step)
+    else if (e.key === 'PageUp' || e.key === 'PageDown') next = moveBy(shown, e.key === 'PageUp' ? 60 : -60)
+    else if (e.key === 'Home' || e.key === 'End') next = moveBy(shown, e.key === 'End' ? DAY : -DAY)
+    else if (e.key.toLowerCase() === 's') {
+      e.preventDefault()
+      announce(`Looking for a slot for ${name}…`)
+      send('suggest', shown)
+      return
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      announce(`${name} deleted.`)
+      onDelete()
+      send('delete', shown)
+      return
+    } else return
+
+    e.preventDefault()
+    setDraft(next)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => send('move', next), SAVE_DELAY)
+  }
+
+  if (intent === 'delete') return null
+
+  return (
+    <g
+      role="slider"
+      tabIndex={0}
+      aria-label={name}
+      aria-valuemin={0}
+      aria-valuemax={DAY - shown.minutes}
+      aria-valuenow={shown.start}
+      aria-valuetext={`${between(shown, ' to ')}, ${statusText(status, outageMinutes)}`}
+      aria-describedby={helpId}
+      onKeyDown={onKeyDown}
+      // Leaving the task saves a waiting move straight away.
+      onBlur={() => timer.current !== undefined && draft && send('move', draft)}
+    >
+      <path
+        d={arcPath(shown.start, shown.start + shown.minutes, inner, outer)}
+        fill={status === 'ok' ? colors.task : colors.conflict}
+      />
+      <g className="readout" aria-hidden="true">
+        <text className="name" y={-16} textAnchor="middle">
+          {name}
+        </text>
+        <text y={4} textAnchor="middle">
+          {between(shown)}
+        </text>
+        <text className={status} y={22} textAnchor="middle">
+          {capitalise(statusText(status, outageMinutes))}
+        </text>
+      </g>
+    </g>
+  )
+}
+
 /**
- * The day as a 24-hour ring: midnight at the top, power windows around the outside, tasks inside. It is a picture
- * of the task table next to it, which carries the same information as text.
+ * The day as a 24-hour ring: midnight at the top, power windows around the outside, tasks inside. Each task is a
+ * slider that the keyboard can move; the task table next to it carries the same information as text.
  */
 export function RingClock({ plan }: { plan: Plan }) {
   const { colors } = useTheme()
-  const laneOf = lanes(plan.tasks)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const helpId = useId()
+  const [message, setMessage] = useState('')
+
+  // Creation order, not time order: a task moved past another must not move in the DOM, or it would lose focus.
+  const tasks = [...plan.tasks].sort((a, b) => a.id - b.id)
+  const laneOf = lanes(tasks)
   const laneCount = Math.max(1, ...laneOf.map((lane) => lane + 1))
   const laneWidth = Math.min(24, (LANES[1] - LANES[0] - LANE_GAP * (laneCount - 1)) / laneCount)
   const powerMinutes = plan.powerOn.reduce((sum, span) => sum + span.end - span.start, 0)
-  const tasks = plan.tasks.length === 1 ? '1 task' : `${plan.tasks.length} tasks`
+  const count = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`
 
   return (
     <figure style={{ margin: 0 }}>
       <Svg
+        ref={svgRef}
         viewBox="-220 -220 440 440"
-        role="img"
-        aria-label={`24-hour clock: ${formatHours(powerMinutes)} of power, ${tasks}`}
+        role="group"
+        aria-label={`24-hour clock: ${formatHours(powerMinutes)} of power, ${count}`}
+        tabIndex={-1}
       >
-        {plan.outages.map((span) => (
-          <path key={`outage-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill={colors.outage} />
-        ))}
-        {plan.powerOn.map((span) => (
-          <path key={`power-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill={colors.powerOn} />
-        ))}
-        {plan.overLimit.map((span) => (
-          <path key={`over-${span.start}`} d={arcPath(span.start, span.end, ...OVER_LIMIT)} fill={colors.warning} />
-        ))}
+        <g aria-hidden="true">
+          {plan.outages.map((span) => (
+            <path key={`outage-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill={colors.outage} />
+          ))}
+          {plan.powerOn.map((span) => (
+            <path key={`power-${span.start}`} d={arcPath(span.start, span.end, ...POWER)} fill={colors.powerOn} />
+          ))}
+          {plan.overLimit.map((span) => (
+            <path key={`over-${span.start}`} d={arcPath(span.start, span.end, ...OVER_LIMIT)} fill={colors.warning} />
+          ))}
+          {Array.from({ length: DAY / STEP }, (_, i) => {
+            const minutes = i * STEP
+            const hour = minutes % 60 === 0
+            const from = pointAt(minutes, TICKS)
+            const to = pointAt(minutes, TICKS + (hour ? 10 : 4))
+            return (
+              <line
+                key={minutes}
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke={hour ? colors.text : colors.muted}
+                strokeWidth={hour ? 2 : 1}
+              />
+            )
+          })}
+          {Array.from({ length: 8 }, (_, i) => {
+            const { x, y } = pointAt(i * 180, LABELS)
+            return (
+              <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">
+                {String(i * 3).padStart(2, '0')}
+              </text>
+            )
+          })}
+        </g>
 
-        {Array.from({ length: DAY / STEP }, (_, i) => {
-          const minutes = i * STEP
-          const hour = minutes % 60 === 0
-          const from = pointAt(minutes, TICKS)
-          const to = pointAt(minutes, TICKS + (hour ? 10 : 4))
-          return (
-            <line
-              key={minutes}
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
-              stroke={hour ? colors.text : colors.muted}
-              strokeWidth={hour ? 2 : 1}
-            />
-          )
-        })}
-        {Array.from({ length: 8 }, (_, i) => {
-          const { x, y } = pointAt(i * 180, LABELS)
-          return (
-            <text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="central">
-              {String(i * 3).padStart(2, '0')}
-            </text>
-          )
-        })}
-
-        {plan.tasks.map((task, i) => {
+        {tasks.map((task, i) => {
           const outer = LANES[1] - laneOf[i] * (laneWidth + LANE_GAP)
           return (
-            <path
+            <TaskArc
               key={task.id}
-              d={arcPath(task.start, task.start + task.minutes, outer - laneWidth, outer)}
-              fill={task.status === 'ok' ? colors.task : colors.conflict}
+              task={task}
+              inner={outer - laneWidth}
+              outer={outer}
+              powerOn={plan.powerOn}
+              helpId={helpId}
+              announce={setMessage}
+              onDelete={() => svgRef.current?.focus()}
             />
           )
         })}
 
-        <text className="weekday" y={-6} textAnchor="middle">
-          {formatWeekday(plan.date)}
-        </text>
-        <text y={16} textAnchor="middle">
-          {formatHours(powerMinutes)} of power
-        </text>
+        <g className="summary" aria-hidden="true">
+          <text className="weekday" y={-6} textAnchor="middle">
+            {formatWeekday(plan.date)}
+          </text>
+          <text y={16} textAnchor="middle">
+            {formatHours(powerMinutes)} of power
+          </text>
+        </g>
       </Svg>
+      <Help id={helpId}>
+        Tab to a task, then: <kbd>←</kbd> <kbd>→</kbd> move it 15 minutes, <kbd>Shift</kbd> + arrows change its length,{' '}
+        <kbd>S</kbd> finds a slot with power, <kbd>Delete</kbd> removes it.
+      </Help>
+      <p role="status" className="visually-hidden">
+        {message}
+      </p>
       <Legend aria-label="Key">
         <li>
           <span style={{ background: colors.powerOn }} />

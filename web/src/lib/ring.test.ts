@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arcPath, lanes, minutesAt, pointAt } from './ring'
+import { arcPath, conflictOf, lanes, minutesAt, moveBy, pointAt, resizeBy } from './ring'
 
 const near = (p: { x: number; y: number }) => ({ x: Number(p.x.toFixed(6)) + 0, y: Number(p.y.toFixed(6)) + 0 })
 
@@ -67,5 +67,51 @@ describe('lanes', () => {
 
   it('returns nothing for no tasks', () => {
     expect(lanes([])).toEqual([])
+  })
+})
+
+describe('moving and resizing', () => {
+  it('moves by steps but never past either end of the day', () => {
+    expect(moveBy({ start: 360, minutes: 60 }, 15)).toEqual({ start: 375, minutes: 60 })
+    expect(moveBy({ start: 0, minutes: 60 }, -15)).toEqual({ start: 0, minutes: 60 })
+    expect(moveBy({ start: 1380, minutes: 60 }, 15)).toEqual({ start: 1380, minutes: 60 })
+  })
+
+  it('resizes from the end, between 15 minutes and midnight', () => {
+    expect(resizeBy({ start: 360, minutes: 60 }, -15)).toEqual({ start: 360, minutes: 45 })
+    expect(resizeBy({ start: 360, minutes: 15 }, -15)).toEqual({ start: 360, minutes: 15 })
+    expect(resizeBy({ start: 1380, minutes: 60 }, 15)).toEqual({ start: 1380, minutes: 60 })
+  })
+})
+
+describe('conflictOf', () => {
+  const powerOn = [
+    { start: 300, end: 540 },
+    { start: 1020, end: 1260 },
+  ]
+
+  it.each([
+    [
+      { start: 360, minutes: 60 },
+      { status: 'ok', outageMinutes: 0 },
+    ],
+    [
+      { start: 480, minutes: 90 },
+      { status: 'partial', outageMinutes: 30 },
+    ],
+    [
+      { start: 600, minutes: 60 },
+      { status: 'outage', outageMinutes: 60 },
+    ],
+    [
+      { start: 300, minutes: 960 },
+      { status: 'partial', outageMinutes: 480 },
+    ],
+  ])('rates %o against two power windows', (placement, expected) => {
+    expect(conflictOf(placement, powerOn)).toEqual(expected)
+  })
+
+  it('counts everything as outage on a day without power', () => {
+    expect(conflictOf({ start: 0, minutes: 30 }, [])).toEqual({ status: 'outage', outageMinutes: 30 })
   })
 })

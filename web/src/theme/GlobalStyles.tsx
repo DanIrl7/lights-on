@@ -63,6 +63,15 @@ export function GlobalStyles() {
           opacity: 0.6;
           cursor: progress;
         }
+        /* Read by screen readers, not shown. */
+        .visually-hidden {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
         a {
           color: ${t.colors.focus};
         }

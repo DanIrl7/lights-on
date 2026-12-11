@@ -24,3 +24,8 @@ export const getPlan = (areaId: number, date: string) =>
 export const createTask = (areaId: number, input: TaskInput) =>
   api.post(`/areas/${areaId}/tasks`, input).then((r) => Task.parse(r.data))
 export const deleteTask = (id: number) => api.delete(`/tasks/${id}`).then(() => undefined)
+export const moveTask = (id: number, placement: { start: number; minutes: number }) =>
+  api.patch(`/tasks/${id}`, placement).then((r) => Task.parse(r.data))
+/** The earliest start with power and room under the inverter limit, or null. Not saved: confirm with moveTask. */
+export const suggestSlot = (id: number) =>
+  api.post(`/tasks/${id}/suggest`).then((r) => z.object({ start: z.number().int().nullable() }).parse(r.data).start)

@@ -4,14 +4,13 @@ import { Form, Link, useFetcher, useLoaderData } from 'react-router'
 import { Field } from '../components/Field'
 import { RingClock } from '../components/RingClock'
 import { addDays, formatDate } from '../lib/date'
-import { formatWatts, statusText } from '../lib/format'
+import { capitalise, formatWatts, statusText } from '../lib/format'
 import { formatMinutes } from '../lib/time'
 import type { Appliance, Plan, Span, Task } from '../schemas/api'
 import type { planAction } from './plan.action'
 import type { planLoader } from './plan.loader'
 
 const spans = (list: Span[]) => list.map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`).join(', ')
-const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 const DayNav = styled.nav`
   display: flex;
@@ -64,14 +63,6 @@ const Table = styled.table`
   .partial,
   .outage {
     color: ${(p) => p.theme.colors.conflict};
-  }
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 `
 
