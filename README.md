@@ -12,7 +12,7 @@ The API runs on Render's free plan, which sleeps after about 15 minutes without 
 
 - **Web:** React 19, TypeScript, Vite, React Router 7 (data router), Emotion, Axios, Zod. Tests use Vitest and Testing Library.
 - **API:** Symfony 7.4 LTS, PHP 8.4, Doctrine ORM, Validator, Serializer. Tests use PHPUnit; quality checks use PHPStan (level 6) and PHP-CS-Fixer.
-- **Database:** SQLite for local development, PostgreSQL in containers and production.
+- **Database:** SQLite for local development, PostgreSQL in containers and production. The container runs the Doctrine migrations in `api/migrations` on start.
 - **CI:** GitHub Actions runs lint, type checks, tests and builds for both apps, then builds the Docker images and smoke-tests the full stack.
 
 ## Run locally (no Docker)
@@ -23,6 +23,7 @@ Requirements: PHP 8.4 with `pdo_sqlite`, `intl` and `zip` enabled, Composer 2, N
 # API on http://127.0.0.1:8000
 cd api
 composer install
+php bin/console doctrine:schema:update --force   # SQLite; the migrations are for PostgreSQL
 php -S 127.0.0.1:8000 -t public
 
 # Web on http://localhost:5173 (second terminal)
