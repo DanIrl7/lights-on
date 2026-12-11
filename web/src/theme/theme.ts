@@ -33,7 +33,8 @@ export const theme = {
   `,
   space: (n: number) => `${n * 4}px`,
   radius: '8px',
-  font: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  /** Warm and easy to read, bundled with the app. The system font shows until it has loaded. */
+  font: "'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   breakpoints: {
     md: '@media (min-width: 768px)',
     /** Below md: phones, where tables turn into stacked cards. */
