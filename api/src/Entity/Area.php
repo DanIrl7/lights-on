@@ -52,6 +52,12 @@ class Area
         return $this->inverterLimitWatts;
     }
 
+    public function update(string $name, ?int $inverterLimitWatts): void
+    {
+        $this->name = $name;
+        $this->inverterLimitWatts = $inverterLimitWatts;
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
