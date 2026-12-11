@@ -4,11 +4,13 @@ namespace App\Controller;
 
 use App\Dto\ApplianceInput;
 use App\Entity\Appliance;
+use App\Entity\Task;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/appliances')]
@@ -48,6 +50,9 @@ final class ApplianceController extends AbstractController
     #[Route('/{id}', name: 'appliance_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function delete(Appliance $appliance): Response
     {
+        if ($this->em->getRepository(Task::class)->count(['appliance' => $appliance]) > 0) {
+            throw new ConflictHttpException('The appliance still has tasks.');
+        }
         $this->em->remove($appliance);
         $this->em->flush();
 
