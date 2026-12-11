@@ -46,6 +46,44 @@ final class AreaApiTest extends ApiTestCase
         self::assertEquals($created + ['windows' => []], $area);
     }
 
+    public function testUpdatesAnArea(): void
+    {
+        $created = $this->requestJson('POST', '/api/areas', ['name' => 'Roma', 'inverterLimitWatts' => 3000]);
+
+        $area = $this->requestJson('PUT', '/api/areas/'.$created['id'], ['name' => ' Roma, Group A ', 'inverterLimitWatts' => null]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Roma, Group A', $area['name']);
+        self::assertNull($area['inverterLimitWatts']);
+        self::assertSame($created['createdAt'], $area['createdAt']);
+    }
+
+    public function testUpdateIsValidated(): void
+    {
+        $created = $this->requestJson('POST', '/api/areas', ['name' => 'Roma']);
+
+        $body = $this->requestJson('PUT', '/api/areas/'.$created['id'], ['name' => '']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertIsArray($body['fields']);
+        self::assertArrayHasKey('name', $body['fields']);
+    }
+
+    public function testDeletesAnAreaWithItsWindows(): void
+    {
+        $created = $this->requestJson('POST', '/api/areas', ['name' => 'Roma']);
+        $this->requestJson('PUT', "/api/areas/{$created['id']}/windows", ['windows' => [
+            ['weekday' => 'mon', 'start' => 360, 'end' => 600],
+        ]]);
+
+        $this->requestJson('DELETE', '/api/areas/'.$created['id']);
+
+        self::assertResponseStatusCodeSame(204);
+        $this->requestJson('GET', '/api/areas/'.$created['id']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame([], $this->requestJson('GET', '/api/areas'));
+    }
+
     public function testUnknownAreaIsAJson404(): void
     {
         $body = $this->requestJson('GET', '/api/areas/999');

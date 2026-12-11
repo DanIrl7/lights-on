@@ -46,6 +46,24 @@ final class AreaController extends AbstractController
         return $this->json($area, context: ['groups' => ['area', 'area:detail']]);
     }
 
+    #[Route('/{id}', name: 'area_update', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function update(Area $area, #[MapRequestPayload] AreaInput $input): JsonResponse
+    {
+        $area->update(trim($input->name), $input->inverterLimitWatts);
+        $this->em->flush();
+
+        return $this->show($area);
+    }
+
+    #[Route('/{id}', name: 'area_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(Area $area): Response
+    {
+        $this->em->remove($area);
+        $this->em->flush();
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
     #[Route('/{id}/windows', name: 'area_windows', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function replaceWindows(Area $area, #[MapRequestPayload] WindowsInput $input): JsonResponse
     {
