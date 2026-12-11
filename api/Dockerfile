@@ -16,4 +16,4 @@ RUN composer dump-autoload --classmap-authoritative --no-dev \
 
 EXPOSE 8000
 # shortcut: PHP's built-in server is fine for a demo; switch to FrankenPHP or php-fpm + Caddy for real traffic.
-CMD ["sh", "-c", "php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration && php -S 0.0.0.0:${PORT:-8000} -t public"]
+CMD ["sh", "-c", "php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration && php bin/console app:seed && php -S 0.0.0.0:${PORT:-8000} -t public"]

@@ -58,8 +58,8 @@ jobs:
       - name: Smoke test
         run: |
           curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8000/api/health
-          # Reads from PostgreSQL, so it fails if the migrations didn't build the schema.
-          curl --fail http://localhost:8000/api/areas
+          # Reads the seeded areas from PostgreSQL, so it fails if the migrations or the seed did not run.
+          curl --fail http://localhost:8000/api/areas | grep -q "Roma, Lusaka"
           curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080/
       - name: Logs on failure
         if: failure()
