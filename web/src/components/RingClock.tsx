@@ -318,8 +318,10 @@ function TaskArc(props: TaskArcProps) {
       announce(
         `${name} moved to ${between(suggested, ' to ')}, ${statusText(suggested.status, suggested.outageMinutes)}.`,
       )
+      // The power-use bar follows the task to its new time, as it does for other moves.
+      onProbe(suggested.start)
     }
-  }, [fetcher.state, fetcher.data, announce, name, task])
+  }, [fetcher.state, fetcher.data, announce, name, task, onProbe])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
