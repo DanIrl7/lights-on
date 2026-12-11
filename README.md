@@ -4,6 +4,10 @@ Plan your day around load-shedding. Set your area's power schedule, list your ap
 
 > Work in progress. Milestone 1 (project skeleton) is done.
 
+**Live:** [lights-on-delta.vercel.app](https://lights-on-delta.vercel.app) · API health: [lights-on-api.onrender.com/api/health](https://lights-on-api.onrender.com/api/health)
+
+The API runs on Render's free plan, which sleeps after about 15 minutes without traffic. The first request after that takes 30–60 seconds while it wakes up.
+
 ## Stack
 
 - **Web:** React 19, TypeScript, Vite, React Router 7 (data router), Emotion, Axios, Zod. Tests use Vitest and Testing Library.
@@ -36,6 +40,12 @@ docker compose up --build
 ```
 
 This gives you the web app on http://localhost:8080, the API on http://localhost:8000, and PostgreSQL.
+
+## Deployment
+
+- **Web:** Vercel, root directory `web`, with `VITE_API_URL` set to the API's `/api` address. `web/vercel.json` sends every path to `index.html`.
+- **API:** Render Docker web service from `render.yaml` (Frankfurt). `DATABASE_URL` and `CORS_ALLOW_ORIGIN` are set in the Render dashboard.
+- **Database:** Neon PostgreSQL (Frankfurt).
 
 ## Checks
 
