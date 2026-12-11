@@ -31,3 +31,8 @@ const longDate = new Intl.DateTimeFormat('en-GB', {
 
 /** "2026-12-14" → "Monday, 14 December 2026". */
 export const formatDate = (date: string) => longDate.format(midnightUtc(date))
+
+const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' })
+
+/** "2026-12-14" → "Monday". */
+export const formatWeekday = (date: string) => weekday.format(midnightUtc(date))

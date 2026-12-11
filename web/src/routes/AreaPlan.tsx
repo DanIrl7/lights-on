@@ -2,6 +2,7 @@ import styled from '@emotion/styled'
 import { useEffect, useId, useRef } from 'react'
 import { Form, Link, useFetcher, useLoaderData } from 'react-router'
 import { Field } from '../components/Field'
+import { RingClock } from '../components/RingClock'
 import { addDays, formatDate } from '../lib/date'
 import { formatWatts, statusText } from '../lib/format'
 import { formatMinutes } from '../lib/time'
@@ -21,6 +22,16 @@ const DayNav = styled.nav`
     display: flex;
     align-items: center;
     gap: ${(p) => p.theme.space(2)};
+  }
+`
+
+// The ring and the task list side by side on wide screens, the ring on top otherwise.
+const PlanGrid = styled.div`
+  display: grid;
+  gap: ${(p) => p.theme.space(6)};
+  align-items: start;
+  ${(p) => p.theme.breakpoints.lg} {
+    grid-template-columns: minmax(20rem, 2fr) 3fr;
   }
 `
 
@@ -231,43 +242,48 @@ export function AreaPlan() {
         </Warning>
       )}
 
-      {plan.tasks.length === 0 ? (
-        <p>No tasks planned for this day.</p>
-      ) : (
-        <Table>
-          <caption>Tasks</caption>
-          <thead>
-            <tr>
-              <th scope="col">Task</th>
-              <th scope="col">Time</th>
-              <th scope="col">Draw</th>
-              <th scope="col">Power</th>
-              <th scope="col">
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {plan.tasks.map((task) => (
-              <tr key={task.id}>
-                <th scope="row">
-                  {task.appliance.name}
-                  {task.note && <span className="note">{task.note}</span>}
-                </th>
-                <td>
-                  {formatMinutes(task.start)}–{formatMinutes(task.start + task.minutes)}
-                </td>
-                <td>{formatWatts(task.appliance.watts)}</td>
-                <td className={task.status}>{capitalise(statusText(task.status, task.outageMinutes))}</td>
-                <td>
-                  <DeleteTask task={task} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <AddTask plan={plan} appliances={appliances} />
+      <PlanGrid>
+        <RingClock plan={plan} />
+        <div>
+          {plan.tasks.length === 0 ? (
+            <p>No tasks planned for this day.</p>
+          ) : (
+            <Table>
+              <caption>Tasks</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Task</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Draw</th>
+                  <th scope="col">Power</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {plan.tasks.map((task) => (
+                  <tr key={task.id}>
+                    <th scope="row">
+                      {task.appliance.name}
+                      {task.note && <span className="note">{task.note}</span>}
+                    </th>
+                    <td>
+                      {formatMinutes(task.start)}–{formatMinutes(task.start + task.minutes)}
+                    </td>
+                    <td>{formatWatts(task.appliance.watts)}</td>
+                    <td className={task.status}>{capitalise(statusText(task.status, task.outageMinutes))}</td>
+                    <td>
+                      <DeleteTask task={task} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          <AddTask plan={plan} appliances={appliances} />
+        </div>
+      </PlanGrid>
     </section>
   )
 }

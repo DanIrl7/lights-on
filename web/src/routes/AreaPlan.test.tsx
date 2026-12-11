@@ -70,7 +70,7 @@ describe('day plan route', () => {
     renderPlan('/areas/1/plan?date=2026-12-14')
 
     expect(await screen.findByText('No tasks planned for this day.')).toBeInTheDocument()
-    expect(screen.queryByText(/inverter limit/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/kW inverter limit/)).not.toBeInTheDocument()
   })
 
   it('adds a task, starting from the appliance’s usual run time', async () => {
