@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arcPath, conflictOf, lanes, minutesAt, moveBy, pointAt, resizeBy } from './ring'
+import { arcPath, conflictOf, lanes, minutesAt, moveBy, pointAt, resizeBy, turnBetween } from './ring'
 
 const near = (p: { x: number; y: number }) => ({ x: Number(p.x.toFixed(6)) + 0, y: Number(p.y.toFixed(6)) + 0 })
 
@@ -113,5 +113,17 @@ describe('conflictOf', () => {
 
   it('counts everything as outage on a day without power', () => {
     expect(conflictOf({ start: 0, minutes: 30 }, [])).toEqual({ status: 'outage', outageMinutes: 30 })
+  })
+})
+
+describe('turnBetween', () => {
+  it.each([
+    [360, 420, 60],
+    [420, 360, -60],
+    [1425, 15, 30],
+    [15, 1425, -30],
+    [0, 720, -720],
+  ])('goes the short way from %i to %i', (from, to, expected) => {
+    expect(turnBetween(from, to)).toBe(expected)
   })
 })
