@@ -10,7 +10,11 @@ import { RingClock } from './RingClock'
 const renderRing = (plan = mondayPlan) =>
   render(
     <ThemeProvider theme={theme}>
-      <RouterProvider router={createMemoryRouter([{ path: '/', element: <RingClock plan={plan} /> }])} />
+      <RouterProvider
+        router={createMemoryRouter([
+          { path: '/', element: <RingClock plan={plan} selectedId={null} onSelect={() => {}} /> },
+        ])}
+      />
     </ThemeProvider>,
   )
 

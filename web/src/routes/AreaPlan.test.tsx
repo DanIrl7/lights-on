@@ -42,8 +42,8 @@ describe('day plan route', () => {
       .getAllByRole('row')
       .slice(1)
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Borehole pumpFill the tank06:00–07:00750 WWith powerRemove',
-      'Iron06:15–09:151.2 kW15 min without powerRemove',
+      'Borehole pumpFill the tank06:00–07:00750 WWith powerChangeRemove',
+      'Iron06:15–09:151.2 kW15 min without powerChangeRemove',
     ])
   })
 

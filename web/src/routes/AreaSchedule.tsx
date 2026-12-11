@@ -51,6 +51,40 @@ const Table = styled.table`
     color: ${(p) => p.theme.colors.muted};
     margin-bottom: ${(p) => p.theme.space(2)};
   }
+  /* On phones each day is a heading line with its hours, and its times get the full width underneath. */
+  ${(p) => p.theme.breakpoints.phone} {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas: 'day hours' 'times times';
+      gap: ${(p) => p.theme.space(2)};
+      padding: ${(p) => p.theme.space(3)} 0;
+      border-bottom: 1px solid ${(p) => p.theme.colors.surface};
+    }
+    th,
+    td {
+      display: block;
+      padding: 0;
+      border: none;
+    }
+    tbody th {
+      grid-area: day;
+    }
+    td:nth-of-type(1) {
+      grid-area: times;
+    }
+    td:nth-of-type(2) {
+      grid-area: hours;
+    }
+  }
 `
 
 const Actions = styled.div`
@@ -114,18 +148,25 @@ function ScheduleEditor({
           setNotice('The times below now come from your pasted schedule. Check them, then save to keep them.')
         }}
       />
-      <Table>
+      {/* The roles keep it a table for screen readers when phones lay the rows out as blocks. */}
+      <Table role="table">
         <caption>
           When you have power on each day of the week. To have power until midnight, end at 00:00 (12:00 AM).
         </caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Power on</th>
-            <th scope="col">Hours</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Day
+            </th>
+            <th scope="col" role="columnheader">
+              Power on
+            </th>
+            <th scope="col" role="columnheader">
+              Hours
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {weekdays.map((day) => {
             // Keep each row's index in the full list: the API's errors refer to it.
             const dayRows = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.weekday === day)
@@ -134,9 +175,11 @@ function ScheduleEditor({
               0,
             )
             return (
-              <tr key={day}>
-                <th scope="row">{dayNames[day]}</th>
-                <td>
+              <tr key={day} role="row">
+                <th scope="row" role="rowheader">
+                  {dayNames[day]}
+                </th>
+                <td role="cell">
                   {dayRows.length === 0 ? (
                     <span className="none">No power</span>
                   ) : (
@@ -198,7 +241,7 @@ function ScheduleEditor({
                     Add a time
                   </button>
                 </td>
-                <td>{formatHours(minutes)}</td>
+                <td role="cell">{formatHours(minutes)}</td>
               </tr>
             )
           })}

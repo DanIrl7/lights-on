@@ -91,6 +91,16 @@ describe('ring clock task panel', () => {
     expect(slider).toHaveFocus()
   })
 
+  it('opens the same buttons from Change in the task list, with focus on them', async () => {
+    const user = renderPlan()
+    const table = await screen.findByRole('table', { name: 'Tasks' })
+
+    await user.click(within(table).getByRole('button', { name: 'Change Iron at 06:15' }))
+
+    const panel = screen.getByRole('region', { name: 'Change Iron' })
+    expect(within(panel).getByRole('button', { name: '← 15 min earlier' })).toHaveFocus()
+  })
+
   it('removes a task and closes its buttons', async () => {
     vi.mocked(deleteTask).mockResolvedValue(undefined)
     const user = renderPlan()
