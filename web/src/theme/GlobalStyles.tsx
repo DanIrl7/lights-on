@@ -17,6 +17,44 @@ export function GlobalStyles() {
           color: ${t.colors.text};
           line-height: 1.5;
         }
+        input,
+        select,
+        textarea,
+        button {
+          font: inherit;
+          color: inherit;
+        }
+        input,
+        select,
+        textarea {
+          padding: ${t.space(2)} ${t.space(3)};
+          background: ${t.colors.bg};
+          border: 1px solid ${t.colors.muted};
+          border-radius: ${t.radius};
+        }
+        input[aria-invalid='true'] {
+          border-color: ${t.colors.conflict};
+        }
+        button {
+          padding: ${t.space(2)} ${t.space(4)};
+          background: ${t.colors.surface};
+          border: 1px solid ${t.colors.muted};
+          border-radius: ${t.radius};
+          cursor: pointer;
+        }
+        button[type='submit'] {
+          background: ${t.colors.powerOn};
+          border-color: ${t.colors.powerOn};
+          color: ${t.colors.bg};
+          font-weight: 600;
+        }
+        button:disabled {
+          opacity: 0.6;
+          cursor: progress;
+        }
+        a {
+          color: ${t.colors.focus};
+        }
         :focus-visible {
           outline: 3px solid ${t.colors.focus};
           outline-offset: 2px;
