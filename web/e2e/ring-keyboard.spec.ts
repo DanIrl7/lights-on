@@ -5,7 +5,7 @@ test('plans a task on the ring with the keyboard alone', async ({ page }) => {
   await fakeApi(page)
   await page.goto('/areas/1/plan?date=2026-12-14')
   const pump = page.getByRole('slider', { name: 'Borehole pump' })
-  const status = page.getByRole('status')
+  const status = page.getByRole('main').getByRole('status')
   await expect(pump).toHaveAttribute('aria-valuetext', '06:00 to 07:00, in a power window')
 
   // Reach the task the way a keyboard user would.

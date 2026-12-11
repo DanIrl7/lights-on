@@ -222,6 +222,7 @@ export function AreaSchedule() {
       <p>
         <Link to="/">← All areas</Link>
       </p>
+      <title>{`${area.name} weekly schedule · Lights On`}</title>
       <h2 id="area-title">{area.name}</h2>
       <p>
         {area.inverterLimitWatts === null

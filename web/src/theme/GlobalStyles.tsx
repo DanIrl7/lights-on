@@ -45,6 +45,16 @@ export function GlobalStyles() {
           border: 1px solid ${t.colors.muted};
           border-radius: ${t.radius};
           cursor: pointer;
+          transition:
+            filter 0.15s,
+            transform 0.05s;
+        }
+        /* Every button reacts to the pointer and to being pressed. */
+        button:hover:not(:disabled) {
+          filter: brightness(1.2);
+        }
+        button:active:not(:disabled) {
+          transform: translateY(1px);
         }
         button[type='submit'] {
           background: ${t.colors.powerOn};
@@ -74,6 +84,16 @@ export function GlobalStyles() {
         }
         a {
           color: ${t.colors.focus};
+        }
+        a:hover {
+          text-decoration-thickness: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          *,
+          *::before,
+          *::after {
+            transition: none !important;
+          }
         }
         :focus-visible {
           outline: 3px solid ${t.colors.focus};

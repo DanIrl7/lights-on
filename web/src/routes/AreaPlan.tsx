@@ -211,6 +211,7 @@ export function AreaPlan() {
       <p>
         <Link to="/">← All areas</Link>
       </p>
+      <title>{`${area.name}, ${formatDate(date)} · Lights On`}</title>
       <h2 id="plan-title">{area.name}</h2>
       <DayNav aria-label="Choose a day">
         <Link to={`?date=${addDays(date, -1)}`}>← Previous day</Link>

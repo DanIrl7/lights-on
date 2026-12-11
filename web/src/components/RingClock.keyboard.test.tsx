@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@emotion/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -30,7 +30,7 @@ async function focusTask(name: string) {
   return slider
 }
 
-const status = () => screen.getByRole('status')
+const status = () => within(screen.getByRole('main')).getByRole('status')
 
 beforeEach(() => {
   vi.resetAllMocks()

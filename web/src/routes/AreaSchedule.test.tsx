@@ -61,7 +61,7 @@ describe('area schedule route', () => {
     await user.type(screen.getByLabelText('Sunday window 1 ends'), '12:30')
     await user.click(screen.getByRole('button', { name: 'Save schedule' }))
 
-    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'))
+    await vi.waitFor(() => expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Saved.'))
     expect(replaceWindows).toHaveBeenCalledWith(1, [
       { weekday: 'mon', start: 300, end: 540 },
       { weekday: 'tue', start: 540, end: 1440 },
@@ -81,7 +81,7 @@ describe('area schedule route', () => {
     await vi.waitFor(() => expect(second).toHaveAccessibleDescription('Overlaps another window on the same day.'))
     expect(second).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Monday window 1 starts')).not.toHaveAttribute('aria-invalid')
-    expect(screen.getByRole('status')).toHaveTextContent('')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('')
   })
 
   it('imports a pasted schedule after a preview, then saves it', async () => {
@@ -101,13 +101,13 @@ describe('area schedule route', () => {
     ).toHaveTextContent('Line 3, “Power at 6”')
 
     await user.click(screen.getByRole('button', { name: 'Replace the schedule with this' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Check it, then save to keep it.')
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Check it, then save to keep it.')
     expect(screen.getByLabelText('Monday window 1 ends')).toHaveValue('02:00')
     expect(screen.getByLabelText('Sunday window 1 starts')).toHaveValue('22:00')
     expect(replaceWindows).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Save schedule' }))
-    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved.'))
+    await vi.waitFor(() => expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Saved.'))
     expect(vi.mocked(replaceWindows).mock.calls[0][1]).toHaveLength(7)
   })
 
