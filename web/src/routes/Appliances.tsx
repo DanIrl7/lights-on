@@ -33,6 +33,13 @@ const Card = styled.div`
     display: flex;
     gap: ${(p) => p.theme.space(2)};
   }
+  /* Destructive, so it must not look like the green primary button. */
+  button.delete {
+    background: transparent;
+    border-color: ${(p) => p.theme.colors.conflict};
+    color: ${(p) => p.theme.colors.text};
+    font-weight: normal;
+  }
   [role='alert'] {
     grid-column: 1 / -1;
     margin: 0;
