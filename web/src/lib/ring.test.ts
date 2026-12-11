@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arcPath, minutesAt, pointAt } from './ring'
+import { arcPath, lanes, minutesAt, pointAt } from './ring'
 
 const near = (p: { x: number; y: number }) => ({ x: Number(p.x.toFixed(6)) + 0, y: Number(p.y.toFixed(6)) + 0 })
 
@@ -47,5 +47,25 @@ describe('minutesAt', () => {
 
   it('round-trips every 15-minute step', () => {
     for (let m = 0; m < 1440; m += 15) expect(minutesAt(pointAt(m, 120))).toBe(m)
+  })
+})
+
+describe('lanes', () => {
+  const task = (start: number, minutes: number) => ({ start, minutes })
+
+  it('keeps tasks that don’t overlap on the outer lane, including back to back', () => {
+    expect(lanes([task(360, 60), task(420, 30), task(1020, 120)])).toEqual([0, 0, 0])
+  })
+
+  it('moves an overlapping task inwards and reuses lanes once they are free', () => {
+    expect(lanes([task(360, 180), task(375, 60), task(390, 15), task(435, 60)])).toEqual([0, 1, 2, 1])
+  })
+
+  it('works on tasks in any order and answers in that order', () => {
+    expect(lanes([task(435, 60), task(360, 180), task(375, 60)])).toEqual([1, 0, 1])
+  })
+
+  it('returns nothing for no tasks', () => {
+    expect(lanes([])).toEqual([])
   })
 })

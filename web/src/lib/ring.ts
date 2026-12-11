@@ -40,3 +40,20 @@ export function minutesAt({ x, y }: Point): number {
   const minutes = (((turn * DAY) % DAY) + DAY) % DAY
   return (Math.round(minutes / STEP) * STEP) % DAY
 }
+
+/**
+ * Spreads overlapping tasks over concentric lanes so none hides another: in start order, each task takes the
+ * first lane that is free by then. Returns each task's lane, in the order given.
+ */
+export function lanes(tasks: { start: number; minutes: number }[]): number[] {
+  const order = tasks.map((_, i) => i).sort((a, b) => tasks[a].start - tasks[b].start)
+  const ends: number[] = []
+  const result: number[] = []
+  for (const i of order) {
+    const free = ends.findIndex((end) => end <= tasks[i].start)
+    const lane = free === -1 ? ends.length : free
+    ends[lane] = tasks[i].start + tasks[i].minutes
+    result[i] = lane
+  }
+  return result
+}
