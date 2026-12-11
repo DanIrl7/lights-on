@@ -250,7 +250,7 @@ export function AreaPlan() {
         <RingClock plan={{ ...plan, tasks }} />
         <div>
           {tasks.length === 0 ? (
-            <p>No tasks planned for this day.</p>
+            <p>Nothing planned for this day yet. Add a task below, then move it around the clock.</p>
           ) : (
             <Table>
               <caption>Tasks</caption>

@@ -114,7 +114,7 @@ export function Appliances() {
         with power.
       </p>
       {appliances.length === 0 ? (
-        <p>No appliances yet.</p>
+        <p>No appliances yet. Add your first one below, such as a kettle: about 2000 watts for 15 minutes.</p>
       ) : (
         <List>
           {appliances.map((appliance) => (

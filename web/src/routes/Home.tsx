@@ -1,4 +1,5 @@
 import styled from '@emotion/styled'
+import type { ReactNode } from 'react'
 import { Form, Link, useActionData, useLoaderData, useNavigation } from 'react-router'
 import { Field } from '../components/Field'
 import { formatWatts } from '../lib/format'
@@ -24,6 +25,29 @@ const AreaList = styled.ul`
   }
 `
 
+const Guide = styled.details`
+  margin: ${(p) => p.theme.space(4)} 0 ${(p) => p.theme.space(6)};
+  padding: ${(p) => p.theme.space(3)} ${(p) => p.theme.space(4)};
+  background: ${(p) => p.theme.colors.surface};
+  border-radius: ${(p) => p.theme.radius};
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  ol {
+    display: grid;
+    gap: ${(p) => p.theme.space(2)};
+    margin: ${(p) => p.theme.space(3)} 0 0;
+  }
+  .done {
+    color: ${(p) => p.theme.colors.muted};
+  }
+  .tick {
+    color: ${(p) => p.theme.colors.powerOn};
+    font-weight: 600;
+  }
+`
+
 const Muted = styled.span`
   color: ${(p) => p.theme.colors.muted};
 `
@@ -41,8 +65,17 @@ const AddForm = styled(Form)`
   }
 `
 
+function Step({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <li className={done ? 'done' : undefined}>
+      {children}
+      {done && <span className="tick"> ✓ Done</span>}
+    </li>
+  )
+}
+
 export function Home() {
-  const { areas } = useLoaderData<typeof homeLoader>()
+  const { areas, appliances } = useLoaderData<typeof homeLoader>()
   const errors = useActionData<typeof homeAction>()?.errors
   const adding = useNavigation().state === 'submitting'
   return (
@@ -50,8 +83,25 @@ export function Home() {
       <title>Your areas · Lights On</title>
       <h2 id="areas-title">Your areas</h2>
       <p>Choose your area to see when you’ll have power, and plan your day around it.</p>
+      {/* Open until the first two steps are done; a returning visitor can still open it. */}
+      <Guide open={areas.length === 0 || appliances.length === 0}>
+        <summary>How Lights On works</summary>
+        <ol>
+          <Step done={areas.length > 0}>
+            <strong>Choose your area.</strong> Add it below if it isn’t listed, then set the times it has power.
+          </Step>
+          <Step done={appliances.length > 0}>
+            <strong>Add your appliances.</strong> On the <Link to="/appliances">appliances page</Link>, say what each
+            one uses and how long it runs.
+          </Step>
+          <Step done={false}>
+            <strong>Plan your day.</strong> Open your area and put tasks on the 24-hour clock. You’ll see straight away
+            if a task would have no power, or if too much would run at once.
+          </Step>
+        </ol>
+      </Guide>
       {areas.length === 0 ? (
-        <p>No areas yet.</p>
+        <p>No areas yet. Add yours below to get started.</p>
       ) : (
         <AreaList>
           {areas.map((area) => (

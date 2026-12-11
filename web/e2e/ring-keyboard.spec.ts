@@ -33,5 +33,7 @@ test('plans a task on the ring with the keyboard alone', async ({ page }) => {
   await expect(pump).toHaveCount(0)
   await expect(page.getByRole('group', { name: /^24-hour clock/ })).toBeFocused()
   await expect(page.getByText('Removed Borehole pump (17:00–17:45).')).toBeVisible()
-  await expect(page.getByText('No tasks planned for this day.')).toBeVisible()
+  await expect(
+    page.getByText('Nothing planned for this day yet. Add a task below, then move it around the clock.'),
+  ).toBeVisible()
 })

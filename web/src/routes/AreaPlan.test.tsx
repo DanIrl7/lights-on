@@ -71,7 +71,9 @@ describe('day plan route', () => {
     vi.mocked(getPlan).mockResolvedValue({ ...mondayPlan, tasks: [], overLimit: [] })
     renderPlan('/areas/1/plan?date=2026-12-14')
 
-    expect(await screen.findByText('No tasks planned for this day.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Nothing planned for this day yet. Add a task below, then move it around the clock.'),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/Too much running at once/)).not.toBeInTheDocument()
   })
 
@@ -179,6 +181,6 @@ describe('day plan route', () => {
     vi.mocked(getPlan).mockRejectedValue(new ApiError('not_found', 404))
     renderPlan('/areas/999/plan')
 
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'We couldn’t find that area' })).toBeInTheDocument()
   })
 })
