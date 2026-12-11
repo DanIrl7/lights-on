@@ -169,6 +169,26 @@ describe('day plan route', () => {
     expect(await within(table).findByRole('rowheader', { name: /Borehole pump/ })).toBeInTheDocument()
   })
 
+  it('downloads the day as a calendar file and says what to do with it', async () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:day')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const user = renderPlan('/areas/1/plan?date=2026-12-14')
+
+    await user.click(await screen.findByRole('button', { name: 'Add this day to my calendar' }))
+
+    const file = click.mock.contexts[0] as HTMLAnchorElement
+    expect(file.download).toBe('lights-on-2026-12-14.ics')
+    const blob = createObjectURL.mock.calls[0][0]
+    expect(blob.type).toBe('text/calendar')
+    expect(await blob.text()).toContain('SUMMARY:Borehole pump')
+    expect(
+      screen.getByText('Downloaded lights-on-2026-12-14.ics. Open it to add this day to your calendar.'),
+    ).toBeInTheDocument()
+    click.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
   it('points to the appliances page when there are none', async () => {
     vi.mocked(listAppliances).mockResolvedValue([])
     renderPlan('/areas/1/plan?date=2026-12-14')
